@@ -39,7 +39,7 @@ Otherwise return {{"verdict": "FIX", "reasoning": "what was wrong", "code": "<co
 
 def _sandbox(run, code: str, round_: int) -> dict:
     res = run_python(code or "")
-    run.trace.append(step("sandbox", round_, {"code": code, "answer": res["answer"], "error": res["error"]}))
+    run.add(step("sandbox", round_, {"code": code, "answer": res["answer"], "error": res["error"]}))
     return res
 
 
@@ -47,14 +47,14 @@ def _pot(run, round_: int = 0) -> tuple[str, dict]:
     """Write code from the full report, run it, one retry on error. Returns (code, sandbox result)."""
     block = question_block(run.ex)
     out, raw = ask_json(POT_SYSTEM, block, run.usage)
-    run.trace.append(step("single", round_, out, raw))
+    run.add(step("single", round_, out, raw))
     code = str(out.get("code") or "")
     res = _sandbox(run, code, round_)
     if not res["ok"]:
         user = (f"{block}\n\nYour previous code:\n{code}\n\nIt failed with: {res['error']}\n"
                 "Fix it and return the full corrected JSON.")
         out, raw = ask_json(POT_SYSTEM, user, run.usage)
-        run.trace.append(step("single", round_, out, raw))
+        run.add(step("single", round_, out, raw))
         code = str(out.get("code") or "")
         res = _sandbox(run, code, round_)
     if res["ok"]:
@@ -67,7 +67,7 @@ def _pot(run, round_: int = 0) -> tuple[str, dict]:
 @safe("single_direct")
 def single_direct(run, cfg):
     out, raw = ask_json(DIRECT_SYSTEM, question_block(run.ex), run.usage)
-    run.trace.append(step("single", 0, out, raw))
+    run.add(step("single", 0, out, raw))
     run.answer = normalize(out.get("answer"))
     run.round_answers = [run.answer]
 
@@ -75,7 +75,7 @@ def single_direct(run, cfg):
 @safe("single_cot")
 def single_cot(run, cfg):
     out, raw = ask_json(COT_SYSTEM, question_block(run.ex), run.usage)
-    run.trace.append(step("single", 0, out, raw))
+    run.add(step("single", 0, out, raw))
     run.answer = normalize(out.get("answer"))
     run.round_answers = [run.answer]
 
@@ -96,9 +96,9 @@ def single_sc(run, cfg):
         try:
             out, raw = ask_json(COT_SYSTEM, block, run.usage, temperature=1.0)
         except ValueError as e:      # one bad sample shouldn't sink the vote
-            run.trace.append(step("single", i, {"error": str(e)}))
+            run.add(step("single", i, {"error": str(e)}))
             continue
-        run.trace.append(step("single", i, out, raw))
+        run.add(step("single", i, out, raw))
         a = normalize(out.get("answer"))
         if a is None:
             continue
@@ -122,7 +122,7 @@ def single_selfrefine(run, cfg):
     for r in range(1, int(cfg.get("max_rounds", 2)) + 1):
         result = json.dumps(res["answer"]) if res["ok"] else f"an error: {res['error']}"
         out, raw = ask_json(POT_SYSTEM, REFINE_USER.format(block=block, code=code, result=result), run.usage)
-        run.trace.append(step("single", r, out, raw))
+        run.add(step("single", r, out, raw))
         if str(out.get("verdict", "")).upper() != "FIX" or not out.get("code"):
             break
         code = str(out["code"])

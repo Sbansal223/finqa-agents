@@ -21,26 +21,26 @@ def run_team(run, cfg):
     facts = None
     if use_extractor:
         facts, raw = extract(ex, usage, worker)
-        run.trace.append(step("extractor", 0, facts, raw))
+        run.add(step("extractor", 0, facts, raw))
 
     calc, steps = quant_step(ex, facts, usage, worker, use_code=use_code, round_=0)
-    run.trace += steps
+    run.add(*steps)
     run.answer = calc["answer"]
     run.round_answers = [calc["answer"]]
 
     for r in range(1, max_rounds + 1):
         verdict, raw = audit(ex, facts, calc, usage, auditor_model)
-        run.trace.append(step("auditor", r, verdict, raw))
+        run.add(step("auditor", r, verdict, raw))
         if verdict["verdict"] == "APPROVE":
             break
         issues = verdict["issues"]
         if verdict["target"] == "extractor" and use_extractor:
             facts, raw = extract(ex, usage, worker, feedback=issues, previous=facts)
-            run.trace.append(step("extractor", r, facts, raw))
+            run.add(step("extractor", r, facts, raw))
         calc, steps = quant_step(ex, facts, usage, worker, feedback=issues,
                                  previous={k: calc[k] for k in ("reasoning", "code", "answer")},
                                  use_code=use_code, round_=r)
-        run.trace += steps
+        run.add(*steps)
         run.answer = calc["answer"]
         run.round_answers.append(calc["answer"])
 

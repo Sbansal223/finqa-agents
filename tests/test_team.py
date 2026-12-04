@@ -67,6 +67,9 @@ def test_revise_extractor_reruns_extractor_and_quant(monkeypatch):
     p = team.run_team(EX, {"max_rounds": 2})
     assert fake.roles() == ["extractor", "calculator", "auditor", "extractor", "calculator", "auditor"]
     assert p.round_answers == [454.0, 94.0] and p.answer == 94.0
+    # running totals on each step let analyze.py cost "stop after round k"
+    assert [s["cum_calls"] for s in p.trace if s["round"] == 0][-1] == 2
+    assert p.trace[-1]["cum_calls"] == p.llm_calls == 6 and p.trace[-1]["cum_input_tokens"] == 600
     assert "5735, not 5375" in fake.calls[3][1] and "Previous facts" in fake.calls[3][1]
     assert "5735" in fake.calls[4][1]                          # Quant sees the corrected facts
 

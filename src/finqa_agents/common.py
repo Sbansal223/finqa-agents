@@ -63,6 +63,16 @@ class Run:
         self.error: str | None = None
         self.t0 = time.perf_counter()
 
+    def add(self, *steps: dict):
+        """Append trace steps, stamping each with the running totals so far (calls, tokens, seconds).
+        analyze.py uses these to cost the derived systems (answer after round k)."""
+        for s in steps:
+            s["cum_calls"] = self.usage.calls
+            s["cum_input_tokens"] = self.usage.input_tokens
+            s["cum_output_tokens"] = self.usage.output_tokens
+            s["cum_latency_s"] = round(time.perf_counter() - self.t0, 3)
+            self.trace.append(s)
+
     def finish(self) -> Prediction:
         return Prediction(example_id=self.ex.id, system=self.system, answer=self.answer,
                           round_answers=self.round_answers, trace=self.trace,
@@ -82,7 +92,7 @@ def safe(system_name: str):
             except Exception as e:
                 run.error = f"{type(e).__name__}: {e}"
                 tb = traceback.format_exc(limit=3)
-                run.trace.append(step("error", run.trace[-1]["round"] if run.trace else 0, {"error": run.error}, tb))
+                run.add(step("error", run.trace[-1]["round"] if run.trace else 0, {"error": run.error}, tb))
             return run.finish()
         solve.__name__ = fn.__name__
         solve.__doc__ = fn.__doc__
