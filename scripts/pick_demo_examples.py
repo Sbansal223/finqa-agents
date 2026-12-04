@@ -49,7 +49,7 @@ def main(argv=None):
         print(f"{i}  ({ex.num_steps}-step)  {'AUDITOR FIXED IT  ' if fixed else ''}round answers: {ra}  gold: {ex.gold}")
         print(f"   Q: {ex.question}")
         print(f"   single agents wrong: {', '.join(wrong) or 'none'}\n")
-    print("Open them in the demo: streamlit run app/demo.py → Replay → pick the id in the sidebar.")
+    print("Open them in the demo: streamlit run app/demo.py → Start analysis → pick the report and question in Step 1.")
 
 
 if __name__ == "__main__":

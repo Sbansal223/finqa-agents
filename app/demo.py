@@ -110,11 +110,14 @@ def ollama_problem() -> str | None:
     if llm.PROVIDER != "ollama":
         return None
     try:
-        urllib.request.urlopen(f"{llm.OLLAMA_URL}/api/tags", timeout=2).read()
-        return None
+        tags = json.loads(urllib.request.urlopen(f"{llm.OLLAMA_URL}/api/tags", timeout=2).read())
     except Exception:
-        return (f"Can't reach Ollama at {llm.OLLAMA_URL}. Open the Ollama app (llama icon in the menu bar) "
-                "and try again, or use Replay mode.")
+        return "Ollama isn't running. Open the Ollama app (llama icon in the menu bar)."
+    names = {m.get("name", "") for m in tags.get("models") or []}
+    want = llm.WORKER_MODEL
+    if want not in names and f"{want}:latest" not in names:
+        return f"Ollama is running, but the model isn't downloaded. In a terminal run:  ollama pull {want}"
+    return None
 
 
 def run_live(system: str, ex: Example) -> dict:
@@ -445,10 +448,16 @@ def analyze_page(prefix, split):
     results = get_results(prefix, "team_full") if prefix else {}
     sample_ids = [e.id for e in sample_examples(examples, SAMPLE_N.get(split, 100))]
     ids = [i for i in sample_ids if i in results] or sample_ids
-    live_ok = model_problem() is None
+    problem = model_problem()
+    live_ok = problem is None
+    live_on = live_ok and st.session_state.get("live", True)
 
     # ---- step 1: choose
     st.markdown("<div class='ft-step'>Step 1 · Choose a report and a question</div>", unsafe_allow_html=True)
+    if live_on:
+        st.caption(":green-badge[:material/bolt: Live: the agents run on the local model]")
+    else:
+        st.caption(":gray-badge[:material/history: Recorded runs]" + (f" · {problem}" if problem else ""))
     docs = {}
     for i in ids:
         docs.setdefault(doc_label(by_id[i]), []).append(i)
@@ -486,13 +495,19 @@ def analyze_page(prefix, split):
     st.markdown(f"<div class='ft-q'>{html.escape(cap(ex.question))}</div>", unsafe_allow_html=True)
     animate = st.session_state.pop("animate", False)
     pred = None
-    if live_ok and st.session_state.get("live", True):
+    if live_on:
         key = f"live::{qid}"
         if key not in st.session_state:
-            with st.status("The agents are working… about a minute on the local model.", expanded=False):
+            with st.status("The agents are working on the local model… usually 30–90 seconds.", expanded=False):
                 st.session_state[key] = run_live("team_full", ex)
         pred = st.session_state[key]
-        st.caption(":green-badge[:material/bolt: Live run]")
+        if pred.get("answer") is None and pred.get("error") and qid in results:
+            st.warning("The live run hit a problem, so here is the recorded run of the same question.",
+                       icon=":material/warning:")
+            pred = results[qid]
+            st.caption(":gray-badge[:material/history: Recorded run, replayed step by step]")
+        else:
+            st.caption(":green-badge[:material/bolt: Live run]")
     else:
         pred = results.get(qid)
         if pred is None:

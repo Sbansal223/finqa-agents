@@ -95,21 +95,22 @@ Tables go to `report/tables/` and figures to `report/figures/`. Fig 1 (architect
 
 ## Demo
 
+**Presenting? Follow [report/demo_script.md](report/demo_script.md):** setup, the click-by-click flow, and what to
+do if something goes wrong.
+
 ```bash
-streamlit run app/demo.py
+ollama pull qwen2.5:7b      # once; open the Ollama app before starting the demo
+streamlit run app/demo.py   # opens http://localhost:8501
 ```
 
-- **Replay mode** (default) shows a stored run from `results/test_<system>.jsonl`: the question, the report,
-  every agent message, the Auditor's verdicts, and the final answer against the gold answer. It needs no model
-  and no internet, so lead the demo with it.
-- **Live mode** runs the chosen system on the question right now. It needs Ollama running; a team question
-  takes about a minute.
-- **Custom question** tab: type a question and a small table (`|` between cells) and run it live.
-- **Results** tab: `results/summary.csv` and the figures in `report/figures/`.
+The flow: **Home** (what FinTeam does) → **Start analysis** → **Step 1** pick an earnings report and a question →
+**Run analysis** → **Step 2** each agent's work, with a plain-English "What this means" line → **Step 3** the
+answer against the correct one → **Results** (accuracy of every system).
 
-The sidebar filters **"Auditor fixed (wrong→right)"** and **"this system right, a single agent wrong"** find the
-best demo examples, and each stored example shows how every system answered it. To rank candidates automatically:
-`python scripts/pick_demo_examples.py`.
+- With Ollama running and the model downloaded, the agents run **live** (green badge, 30–90 s per question).
+- Without the model, the page replays the **recorded run** from `results/test_team_full.jsonl` step by step
+  (grey badge). Settings at the bottom of the page turn live mode off.
+- To pick good demo questions from the results: `python scripts/pick_demo_examples.py`.
 
 ## Results
 

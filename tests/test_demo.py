@@ -86,6 +86,8 @@ def _offline(monkeypatch):
     from finqa_agents import llm
     monkeypatch.setattr(llm, "PROVIDER", "ollama")
     monkeypatch.setattr(llm, "OLLAMA_URL", "http://127.0.0.1:9")  # nothing listens here
+    import streamlit as st
+    st.cache_data.clear()
 
 
 def _start_and_run(at):
@@ -145,3 +147,68 @@ def test_comparison_with_other_systems(demo_root, monkeypatch):
     at = _start_and_run(AppTest.from_file(str(DEMO), default_timeout=60))
     df = at.dataframe[-1].value
     assert set(df["Correct"]) == {True, False} and len(df) == 2
+
+
+# ---------------------------------------------------------------- live mode against a fake Ollama
+@pytest.fixture()
+def fake_ollama(monkeypatch):
+    """A tiny HTTP server that answers /api/tags like Ollama; /api/chat returns 400 (a failing model)."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from finqa_agents import llm
+    state = {"models": [{"name": "qwen2.5:7b"}]}
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = json.dumps({"models": state["models"]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            self.send_response(400)
+            self.end_headers()
+            self.wfile.write(b"bad request")
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(llm, "PROVIDER", "ollama")
+    monkeypatch.setattr(llm, "WORKER_MODEL", "qwen2.5:7b")
+    monkeypatch.setattr(llm, "OLLAMA_URL", f"http://127.0.0.1:{srv.server_port}")
+    import streamlit as st
+    st.cache_data.clear()   # the demo caches the model check for 15 s
+    yield state
+    st.cache_data.clear()
+    srv.shutdown()
+
+
+def test_ollama_problem_checks_the_model(demo_root, monkeypatch, fake_ollama):
+    demo = _load_module(monkeypatch, demo_root)
+    assert demo.ollama_problem() is None
+    fake_ollama["models"] = [{"name": "llama3:latest"}]
+    assert "ollama pull qwen2.5:7b" in demo.ollama_problem()
+
+
+def test_live_run_shows_live_badge(demo_root, monkeypatch, fake_ollama):
+    from finqa_agents import registry
+    from finqa_agents.schemas import Prediction
+
+    def fake_system(name):
+        return lambda ex: Prediction(example_id=ex.id, system=name, answer=94.0, round_answers=[454.0, 94.0],
+                                     trace=TRACE)
+    monkeypatch.setattr(registry, "get_system", fake_system)
+    at = _start_and_run(AppTest.from_file(str(DEMO), default_timeout=60))
+    captions = [c.value for c in at.caption]
+    assert any("Live: the agents run" in c for c in captions)
+    assert any("Live run" in c for c in captions)
+    assert not at.warning
+
+
+def test_failed_live_run_falls_back_to_recording(demo_root, monkeypatch, fake_ollama):
+    at = _start_and_run(AppTest.from_file(str(DEMO), default_timeout=60))
+    assert any("recorded run of the same question" in w.value for w in at.warning)
+    assert any("Recorded run, replayed" in c.value for c in at.caption)
