@@ -5,6 +5,7 @@ Uses the real 100-question test sample (same ids for every system), so step coun
 """
 import json
 import random
+import re
 from pathlib import Path
 
 from finqa_agents.data import load_split, sample
@@ -40,6 +41,62 @@ def right(gold):
     return g if isinstance(g, str) else round(g * 100, 4) if abs(g) < 1 else g   # percents as 14.46
 
 
+OPS = {"subtract": "-", "add": "+", "multiply": "*", "divide": "/"}
+ISSUES = {
+    "extractor": ["The 2015 value was taken from the 2014 column; use the 2015 column of the same row.",
+                  "The value used is from the wrong row; the question asks about the total, not one segment.",
+                  "The table shows this number in millions but it was copied as thousands."],
+    "calculator": ["The question asks for a percent change; divide the change by the earlier year's value.",
+                   "The subtraction is reversed: the change is the new value minus the old value.",
+                   "This should be the average of the values, not their sum."],
+}
+
+
+def _arg(a: str) -> str:
+    a = a.strip()
+    if a.startswith("#"):
+        return f"step{a[1:]}"
+    if a.startswith("const_"):
+        v = a[6:]
+        return "-1" if v == "m1" else v
+    return a.replace("%", "")
+
+
+def program_to_code(program: str, wrong: bool = False):
+    """FinQA gold program -> (python code, facts). wrong=True swaps the first operation's operands,
+    a typical formula mistake. Returns (None, facts) for table_* / unusual programs."""
+    steps = re.findall(r"(\w+)\(([^)]*)\)", program)
+    facts, lines = [], []
+    for i, (op, args) in enumerate(steps):
+        parts = [_arg(x) for x in args.split(",")]
+        for x in parts:
+            if not x.startswith("step") and x not in ("100", "1000", "-1") and len(facts) < 4:
+                try:
+                    facts.append({"name": f"value {len(facts) + 1}", "value": float(x), "unit": "as in report",
+                                  "source": "table row matching the question"})
+                except ValueError:
+                    return None, facts
+        if op not in OPS and op != "greater" or len(parts) != 2:
+            return None, facts
+        a, b = parts
+        if wrong and i == 0:
+            a, b = b, a
+        expr = f"{a} > {b}" if op == "greater" else f"{a} {OPS[op]} {b}"
+        lines.append(f"step{i} = {expr}")
+    lines.append(f"answer = step{len(steps) - 1}")
+    return "\n".join(lines), facts
+
+
+def _run(code):
+    env = {}
+    try:
+        exec(code, {}, env)   # our own generated arithmetic, not model output
+        a = env.get("answer")
+        return ("yes" if a else "no") if isinstance(a, bool) else round(float(a), 5)
+    except Exception:
+        return None
+
+
 def fake_team_row(ex, system, acc, rng, max_rounds, calls_per_q, tok, sec):
     """Round-by-round answers with some fixes and some breaks, plus a matching trace."""
     p_steps = {1: 0.0, 2: 0.08, 3: 0.16}[min(ex.num_steps, 3)]
@@ -56,12 +113,22 @@ def fake_team_row(ex, system, acc, rng, max_rounds, calls_per_q, tok, sec):
                       "cum_latency_s": round(t, 2)})
 
     ok = ok0
+    good_code, facts = program_to_code(ex.gold_program)
+    bad_code, _ = program_to_code(ex.gold_program, wrong=True)
+
+    def attempt(correct):
+        code = good_code if correct else bad_code
+        val = _run(code) if code else None
+        if val is None or (not correct and is_correct(val, ex.gold)):   # fall back to a plain wrong/right number
+            val = right(ex.gold) if correct else wrong(ex.gold, rng)
+            code = f"answer = {val!r}"
+        return code, val
+
     if system != "team_no_extractor":
-        add("extractor", 0, {"facts": [{"name": "value", "value": 1, "unit": "millions", "source": "table"}],
-                             "formula_hint": "fake", "answer_type": "number"})
-    ans = right(ex.gold) if ok else wrong(ex.gold, rng)
-    add("calculator", 0, {"reasoning": "fake", "code": f"answer = {ans!r}"})
-    add("sandbox", 0, {"code": f"answer = {ans!r}", "answer": ans, "error": None})
+        add("extractor", 0, {"facts": facts, "formula_hint": "see the question", "answer_type": "number"})
+    code, ans = attempt(ok)
+    add("calculator", 0, {"reasoning": "Compute from the extracted facts.", "code": code})
+    add("sandbox", 0, {"code": code, "answer": ans, "error": None})
     answers.append(ans)
     for r in range(1, max_rounds + 1):
         revise = rng.random() < (0.55 if not ok else 0.12)
@@ -69,13 +136,13 @@ def fake_team_row(ex, system, acc, rng, max_rounds, calls_per_q, tok, sec):
             add("auditor", r, {"verdict": "APPROVE", "target": None, "issues": []})
             break
         target = rng.choice(["extractor", "calculator"])
-        add("auditor", r, {"verdict": "REVISE", "target": target, "issues": ["fake issue"]})
+        add("auditor", r, {"verdict": "REVISE", "target": target, "issues": [rng.choice(ISSUES[target])]})
         ok = rng.random() < (0.45 if not ok else 0.75)       # fixes some wrong answers, breaks a few right ones
-        ans = right(ex.gold) if ok else wrong(ex.gold, rng)
         if target == "extractor" and system != "team_no_extractor":
-            add("extractor", r, {"facts": [], "formula_hint": "fake", "answer_type": "number"})
-        add("calculator", r, {"reasoning": "fake", "code": f"answer = {ans!r}"})
-        add("sandbox", r, {"code": f"answer = {ans!r}", "answer": ans, "error": None})
+            add("extractor", r, {"facts": facts, "formula_hint": "corrected per the Auditor", "answer_type": "number"})
+        code, ans = attempt(ok)
+        add("calculator", r, {"reasoning": "Revised per the Auditor's issue.", "code": code})
+        add("sandbox", r, {"code": code, "answer": ans, "error": None})
         answers.append(ans)
     return ans, answers, trace, calls, t
 

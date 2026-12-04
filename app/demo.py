@@ -27,7 +27,10 @@ RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = ROOT / "report" / "figures"
 TABLES_DIR = ROOT / "report" / "tables"
 
-SAMPLE_N = {"test": 100, "dev": 30}  # §3: 100 test questions, 30 dev questions, seed 448
+SAMPLE_N = {"test": 100, "dev": 30}
+# "practice" shows fake results (scripts/make_fake_results.py) on the real test questions, for rehearsing the demo.
+RESULT_PREFIX = {"practice": "fake"}
+DATA_SPLIT = {"practice": "test"}  # §3: 100 test questions, 30 dev questions, seed 448
 SEED = 448
 ICONS = {"extractor": "📊", "calculator": "🧮", "auditor": "🔍", "sandbox": "⚙️", "single": "🤖"}
 NAMES = {"extractor": "Data Extractor", "calculator": "Quant", "auditor": "Auditor",
@@ -266,24 +269,26 @@ def show_comparison(split: str, ex: Example):
 
 # ------------------------------------------------------------------ tabs
 def example_tab(split: str, system: str, mode: str):
-    examples = get_split(split)
+    prefix = RESULT_PREFIX.get(split, split)      # practice -> results/fake_*.jsonl
+    data_split = DATA_SPLIT.get(split, split)     # practice -> the test questions
+    examples = get_split(data_split)
     if examples is None:
-        st.error(f"data/{split}.json is missing. Run `python scripts/download_data.py` first.")
+        st.error(f"data/{data_split}.json is missing. Run `python scripts/download_data.py` first.")
         return
     by_id = {e.id: e for e in examples}
-    results = get_results(split, system)
-    ids = [e.id for e in sample_examples(examples, SAMPLE_N[split])]
+    results = get_results(prefix, system)
+    ids = [e.id for e in sample_examples(examples, SAMPLE_N[data_split])]
     ids += [i for i in results if i not in set(ids) and i in by_id]  # e.g. dev runs with a different --n
 
     if mode == "Replay":
         if not results:
-            st.warning(f"No stored results for **{system}** yet (`results/{split}_{system}.jsonl`). "
+            st.warning(f"No stored results for **{system}** yet (`results/{prefix}_{system}.jsonl`). "
                        "Run `scripts/run_eval.py`, pick another system, or switch to Live mode.")
         only = st.sidebar.selectbox("Show examples", ["all", "with stored results", "Auditor fixed (wrong→right)",
                                                       "Auditor broke (right→wrong)", "team got it right",
                                                       "team got it wrong",
                                                       "this system right, a single agent wrong"])
-        singles = [get_results(split, s) for s in SYSTEMS if s.startswith("single_") and s != system]
+        singles = [get_results(prefix, s) for s in SYSTEMS if s.startswith("single_") and s != system]
         if only != "all":
             def keep(i):
                 p = results.get(i)
@@ -324,9 +329,9 @@ def example_tab(split: str, system: str, mode: str):
     if mode == "Replay":
         if ex_id in results:
             show_prediction(results[ex_id], ex.gold)
-            show_comparison(split, ex)
+            show_comparison(prefix, ex)
         else:
-            st.info(f"No stored result for this example in `results/{split}_{system}.jsonl`.")
+            st.info(f"No stored result for this example in `results/{prefix}_{system}.jsonl`.")
         return
 
     key = f"live::{system}::{ex_id}"
@@ -394,8 +399,11 @@ def main():
     system = st.sidebar.selectbox("System", names, index=names.index("team_full"))
     mode = st.sidebar.radio("Mode", ["Replay", "Live"], horizontal=True,
                             help="Replay shows stored runs and needs no model. Live calls the local model.")
-    split = st.sidebar.radio("Split", ["test", "dev"], horizontal=True,
-                             help="Final results use test. Dev is for checking runs during development.")
+    split = st.sidebar.radio("Results", ["test", "dev", "practice"], horizontal=True,
+                             help="test: the final results. dev: development runs. practice: FAKE results "
+                                  "for rehearsing the demo (make them with scripts/make_fake_results.py).")
+    if split == "practice":
+        st.warning("Practice mode: these answers and conversations are FAKE, for rehearsing only.")
 
     t_example, t_custom, t_results = st.tabs(["Example", "Custom question", "Results"])
     with t_example:
