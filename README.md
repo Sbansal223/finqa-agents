@@ -78,7 +78,7 @@ python scripts/analyze.py --prefix fake                # or --prefix test for th
 python scripts/error_analysis.py
 ```
 
-Tables go to `report/tables/` and figures to `report/figures/`.
+Tables go to `report/tables/` and figures to `report/figures/`. Fig 1 (architecture): `python scripts/make_architecture_figure.py`.
 
 ## Demo
 
@@ -94,8 +94,9 @@ streamlit run app/demo.py
 - **Custom question** tab: type a question and a small table (`|` between cells) and run it live.
 - **Results** tab: `results/summary.csv` and the figures in `report/figures/`.
 
-The sidebar filter **"Auditor fixed (wrong→right)"** lists the examples where the Auditor caught a mistake,
-which is the quickest way to pick demo examples.
+The sidebar filters **"Auditor fixed (wrong→right)"** and **"this system right, a single agent wrong"** find the
+best demo examples, and each stored example shows how every system answered it. To rank candidates automatically:
+`python scripts/pick_demo_examples.py`.
 
 ## Results
 
