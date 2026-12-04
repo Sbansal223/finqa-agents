@@ -245,6 +245,25 @@ def show_prediction(pred: dict, gold):
     m4.metric("Time", f"{pred.get('latency_s', 0.0):.1f} s")
 
 
+def comparison_rows(split: str, ex: Example) -> list[dict]:
+    """How every system with stored results answered this question."""
+    rows = []
+    for s in SYSTEMS:
+        p = get_results(split, s).get(ex.id)
+        if p is not None:
+            rows.append({"System": s, "Answer": fmt(p.get("answer")),
+                         "Correct": "✅" if is_correct(p.get("answer"), ex.gold) else "❌",
+                         "LLM calls": p.get("llm_calls", 0), "Seconds": round(p.get("latency_s", 0.0), 1)})
+    return rows
+
+
+def show_comparison(split: str, ex: Example):
+    rows = comparison_rows(split, ex)
+    if len(rows) > 1:
+        st.subheader("Every system on this question")
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
 # ------------------------------------------------------------------ tabs
 def example_tab(split: str, system: str, mode: str):
     examples = get_split(split)
@@ -262,7 +281,9 @@ def example_tab(split: str, system: str, mode: str):
                        "Run `scripts/run_eval.py`, pick another system, or switch to Live mode.")
         only = st.sidebar.selectbox("Show examples", ["all", "with stored results", "Auditor fixed (wrong→right)",
                                                       "Auditor broke (right→wrong)", "team got it right",
-                                                      "team got it wrong"])
+                                                      "team got it wrong",
+                                                      "this system right, a single agent wrong"])
+        singles = [get_results(split, s) for s in SYSTEMS if s.startswith("single_") and s != system]
         if only != "all":
             def keep(i):
                 p = results.get(i)
@@ -273,7 +294,10 @@ def example_tab(split: str, system: str, mode: str):
                         "Auditor fixed (wrong→right)": auditor_outcome(p, g) == "fixed",
                         "Auditor broke (right→wrong)": auditor_outcome(p, g) == "broke",
                         "team got it right": is_correct(p.get("answer"), g),
-                        "team got it wrong": not is_correct(p.get("answer"), g)}[only]
+                        "team got it wrong": not is_correct(p.get("answer"), g),
+                        "this system right, a single agent wrong":
+                            is_correct(p.get("answer"), g) and any(
+                                i in other and not is_correct(other[i].get("answer"), g) for other in singles)}[only]
             ids = [i for i in ids if keep(i)]
             if not ids:
                 st.info("No examples match that filter.")
@@ -300,6 +324,7 @@ def example_tab(split: str, system: str, mode: str):
     if mode == "Replay":
         if ex_id in results:
             show_prediction(results[ex_id], ex.gold)
+            show_comparison(split, ex)
         else:
             st.info(f"No stored result for this example in `results/{split}_{system}.jsonl`.")
         return

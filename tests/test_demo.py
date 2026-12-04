@@ -114,3 +114,17 @@ def test_live_mode_without_ollama(demo_root, monkeypatch):
     run_btn.click().run()
     assert not at.exception
     assert any("Ollama" in e.value for e in at.error)
+
+
+def test_comparison_and_single_wrong_filter(demo_root):
+    # a single_pot result that got question A wrong -> the team's question qualifies for the filter
+    row = {"example_id": "A/2015/page_1.pdf-1", "system": "single_pot", "answer": 454.0, "round_answers": [454.0],
+           "trace": [], "llm_calls": 1, "input_tokens": 1, "output_tokens": 1, "latency_s": 9.0, "error": None}
+    (demo_root / "results" / "test_single_pot.jsonl").write_text(json.dumps(row) + "\n")
+    at = AppTest.from_file(str(DEMO), default_timeout=60)
+    at.run()
+    at.sidebar.selectbox[1].set_value("this system right, a single agent wrong").run()
+    assert not at.exception
+    assert any(s.value == "Every system on this question" for s in at.subheader)
+    df = at.dataframe[-1].value
+    assert set(df["System"]) == {"team_full", "single_pot"} and list(df["Correct"]) == ["❌", "✅"]
