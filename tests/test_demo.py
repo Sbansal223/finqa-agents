@@ -85,13 +85,13 @@ def test_replay_renders_trace(demo_root):
     at = AppTest.from_file(str(DEMO), default_timeout=60)
     at.run()
     assert not at.exception
-    at.selectbox(key="filter").set_value("Auditor fixed a mistake").run()
+    at.selectbox(key="filter").set_value("Auditor caught a mistake").run()
     assert not at.exception
     assert len(at.chat_message) == len(TRACE)
     assert any("Sent back to the Data Extractor" in e.value for e in at.error)
-    assert any(s.value == "Approved" for s in at.success)
-    assert any("✅" in str(m.value) for m in at.metric)
-    assert any("caught a mistake" in i.value for i in at.info)
+    assert any(s.value.startswith("Approved") for s in at.success)
+    assert any("Correct]" in m.value for m in at.markdown)
+    assert any("caught and fixed" in m.value for m in at.markdown)
 
 
 def test_other_system_without_results_and_results_tab(demo_root):
@@ -119,7 +119,7 @@ def test_live_mode_without_ollama(demo_root, monkeypatch):
     at.run()
     at.toggle(key="live").set_value(True).run()
     assert not at.exception
-    assert any("isn't running on this computer" in c.value for c in at.caption)
+    assert any("isn't running on this computer" in i.value for i in at.info)
 
 
 def test_comparison_and_single_wrong_filter(demo_root):
@@ -129,7 +129,7 @@ def test_comparison_and_single_wrong_filter(demo_root):
     (demo_root / "results" / "test_single_pot.jsonl").write_text(json.dumps(row) + "\n")
     at = AppTest.from_file(str(DEMO), default_timeout=60)
     at.run()
-    at.selectbox(key="filter").set_value("Team right, a single agent wrong").run()
+    at.selectbox(key="filter").set_value("FinTeam right, single agent wrong").run()
     assert not at.exception
     df = at.dataframe[-1].value
-    assert set(df["Correct"]) == {"❌", "✅"} and len(df) == 2
+    assert set(df["Correct"]) == {True, False} and len(df) == 2

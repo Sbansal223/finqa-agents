@@ -62,7 +62,28 @@ def _arg(a: str) -> str:
     return a.replace("%", "")
 
 
-def program_to_code(program: str, wrong: bool = False):
+def _num(text: str):
+    t = text.replace("$", "").replace(",", "").replace("%", "").strip()
+    t = t.split("(")[0].strip()
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def _locate(value: float, table) -> tuple[str, str]:
+    """Find a table cell holding this value; return (name, source) like the Extractor would."""
+    header = table[0] if table else []
+    for row in table[1:] if table else []:
+        for j, cell in enumerate(row[1:], 1):
+            v = _num(cell)
+            if v is not None and abs(v - value) < 1e-9:
+                col = header[j].strip() if j < len(header) and header[j].strip() else f"column {j}"
+                return f"{row[0].strip()} ({col})", f"table row '{row[0].strip()}', column '{col}'"
+    return "value from text", "text of the report"
+
+
+def program_to_code(program: str, wrong: bool = False, table=None):
     """FinQA gold program -> (python code, facts). wrong=True swaps the first operation's operands,
     a typical formula mistake. Returns (None, facts) for table_* / unusual programs."""
     steps = re.findall(r"(\w+)\(([^)]*)\)", program)
@@ -72,8 +93,8 @@ def program_to_code(program: str, wrong: bool = False):
         for x in parts:
             if not x.startswith("step") and x not in ("100", "1000", "-1") and len(facts) < 4:
                 try:
-                    facts.append({"name": f"value {len(facts) + 1}", "value": float(x), "unit": "as in report",
-                                  "source": "table row matching the question"})
+                    name, source = _locate(float(x), table)
+                    facts.append({"name": name, "value": float(x), "unit": "", "source": source})
                 except ValueError:
                     return None, facts
         if op not in OPS and op != "greater" or len(parts) != 2:
@@ -113,8 +134,8 @@ def fake_team_row(ex, system, acc, rng, max_rounds, calls_per_q, tok, sec):
                       "cum_latency_s": round(t, 2)})
 
     ok = ok0
-    good_code, facts = program_to_code(ex.gold_program)
-    bad_code, _ = program_to_code(ex.gold_program, wrong=True)
+    good_code, facts = program_to_code(ex.gold_program, table=ex.table)
+    bad_code, _ = program_to_code(ex.gold_program, wrong=True, table=ex.table)
 
     def attempt(correct):
         code = good_code if correct else bad_code
@@ -125,9 +146,9 @@ def fake_team_row(ex, system, acc, rng, max_rounds, calls_per_q, tok, sec):
         return code, val
 
     if system != "team_no_extractor":
-        add("extractor", 0, {"facts": facts, "formula_hint": "see the question", "answer_type": "number"})
+        add("extractor", 0, {"facts": facts, "formula_hint": "compute from these values as the question asks", "answer_type": "number"})
     code, ans = attempt(ok)
-    add("calculator", 0, {"reasoning": "Compute from the extracted facts.", "code": code})
+    add("calculator", 0, {"reasoning": "Apply the formula the question asks for to the extracted values.", "code": code})
     add("sandbox", 0, {"code": code, "answer": ans, "error": None})
     answers.append(ans)
     for r in range(1, max_rounds + 1):
