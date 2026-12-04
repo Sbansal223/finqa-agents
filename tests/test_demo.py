@@ -48,6 +48,7 @@ def demo_root(tmp_path, monkeypatch):
     lines = [json.dumps(pred), "not json"]
     (tmp_path / "results" / "test_team_full.jsonl").write_text("\n".join(lines) + "\n")
     monkeypatch.setenv("FINQA_DEMO_ROOT", str(tmp_path))
+    monkeypatch.setenv("FINQA_DEMO_STEP_DELAY", "0")
     return tmp_path
 
 
@@ -81,55 +82,66 @@ def test_run_live_never_raises(demo_root, monkeypatch):
     assert out["answer"] is None and "isn't available yet" in out["error"]
 
 
-def test_replay_renders_trace(demo_root):
-    at = AppTest.from_file(str(DEMO), default_timeout=60)
-    at.run()
-    assert not at.exception
-    at.selectbox(key="filter").set_value("Auditor caught a mistake").run()
-    assert not at.exception
-    assert len(at.chat_message) == len(TRACE)
-    assert any("Sent back to the Data Extractor" in e.value for e in at.error)
-    assert any(s.value.startswith("Approved") for s in at.success)
-    assert any("Correct]" in m.value for m in at.markdown)
-    assert any("caught and fixed" in m.value for m in at.markdown)
-
-
-def test_other_system_without_results_and_results_tab(demo_root):
-    at = AppTest.from_file(str(DEMO), default_timeout=60)
-    at.run()
-    at.selectbox(key="system").set_value("single_direct").run()
-    assert not at.exception
-    assert any("no saved run" in i.value for i in at.info)
-    assert any("once the experiments have run" in i.value for i in at.info)   # results tab, nothing generated yet
-
-
-def test_no_saved_runs_at_all(demo_root):
-    (demo_root / "results" / "test_team_full.jsonl").unlink()
-    at = AppTest.from_file(str(DEMO), default_timeout=60)
-    at.run()
-    assert not at.exception and not at.warning
-    assert any("No saved runs yet" in i.value for i in at.info)
-
-
-def test_live_mode_without_ollama(demo_root, monkeypatch):
+def _offline(monkeypatch):
     from finqa_agents import llm
     monkeypatch.setattr(llm, "PROVIDER", "ollama")
     monkeypatch.setattr(llm, "OLLAMA_URL", "http://127.0.0.1:9")  # nothing listens here
+
+
+def _start_and_run(at):
+    at.run()
+    assert not at.exception
+    at.button(key="start").click().run()
+    assert at.session_state["page"] == "Analyze"
+    at.button(key="run").click().run()
+    assert not at.exception
+    return at
+
+
+def test_home_page(demo_root, monkeypatch):
+    _offline(monkeypatch)
     at = AppTest.from_file(str(DEMO), default_timeout=60)
     at.run()
-    at.toggle(key="live").set_value(True).run()
     assert not at.exception
-    assert any("isn't running on this computer" in i.value for i in at.info)
+    text = " ".join(m.value for m in at.markdown)
+    assert "FinTeam" in text and "Data Extractor" in text and "Quant" in text and "Auditor" in text
 
 
-def test_comparison_and_single_wrong_filter(demo_root):
-    # a single_pot result that got question A wrong -> the team's question qualifies for the filter
+def test_guided_flow_replays_recorded_run(demo_root, monkeypatch):
+    _offline(monkeypatch)
+    at = _start_and_run(AppTest.from_file(str(DEMO), default_timeout=60))
+    assert len(at.chat_message) == len(TRACE)
+    assert any("Sent back to the Data Extractor" in e.value for e in at.error)
+    assert any(s.value.startswith("Approved") for s in at.success)
+    text = " ".join(m.value for m in at.markdown)
+    assert "What this means" in text and "Recorded run" in " ".join(c.value for c in at.caption)
+    assert "the Auditor caught it and the team fixed it" in text and "✓ Correct" in text
+    at.button(key="again").click().run()
+    assert not at.exception and len(at.chat_message) == 0
+
+
+def test_no_recorded_run_and_no_model(demo_root, monkeypatch):
+    _offline(monkeypatch)
+    (demo_root / "results" / "test_team_full.jsonl").unlink()
+    at = _start_and_run(AppTest.from_file(str(DEMO), default_timeout=60))
+    assert any("no recorded run" in i.value for i in at.info)
+
+
+def test_results_page_empty(demo_root, monkeypatch):
+    _offline(monkeypatch)
+    at = AppTest.from_file(str(DEMO), default_timeout=60)
+    at.run()
+    at.session_state["page"] = "Results"
+    at.run()
+    assert not at.exception
+    assert any("will appear here" in i.value for i in at.info)
+
+
+def test_comparison_with_other_systems(demo_root, monkeypatch):
+    _offline(monkeypatch)
     row = {"example_id": "A/2015/page_1.pdf-1", "system": "single_pot", "answer": 454.0, "round_answers": [454.0],
            "trace": [], "llm_calls": 1, "input_tokens": 1, "output_tokens": 1, "latency_s": 9.0, "error": None}
     (demo_root / "results" / "test_single_pot.jsonl").write_text(json.dumps(row) + "\n")
-    at = AppTest.from_file(str(DEMO), default_timeout=60)
-    at.run()
-    at.selectbox(key="filter").set_value("FinTeam right, single agent wrong").run()
-    assert not at.exception
+    at = _start_and_run(AppTest.from_file(str(DEMO), default_timeout=60))
     df = at.dataframe[-1].value
     assert set(df["Correct"]) == {True, False} and len(df) == 2

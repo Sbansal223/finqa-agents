@@ -32,6 +32,7 @@ SAMPLE_N = {"test": 100, "dev": 30}
 RESULT_PREFIX = {"practice": "fake"}
 DATA_SPLIT = {"practice": "test"}  # §3: 100 test questions, 30 dev questions, seed 448
 SEED = 448
+STEP_DELAY = float(os.getenv("FINQA_DEMO_STEP_DELAY", "0.9"))  # seconds per agent step when replaying
 ICONS = {"extractor": "📊", "calculator": "🧮", "auditor": "🔍", "sandbox": "⚙️", "single": "🤖"}
 NAMES = {"extractor": "Data Extractor", "calculator": "Quant", "auditor": "Auditor",
          "sandbox": "Python sandbox", "single": "Single agent"}
@@ -159,35 +160,48 @@ SYS_LABEL = {"single_direct": "Single agent · direct", "single_cot": "Single ag
              "team_no_auditor": "FinTeam · no Auditor", "team_r1": "FinTeam · 1 review round",
              "team_r3": "FinTeam · 3 review rounds", "team_no_extractor": "FinTeam · no Extractor",
              "team_no_code": "FinTeam · no code", "team_strong_auditor": "FinTeam · 14B Auditor"}
-# label -> (results file prefix, data split)
-RESULT_SETS = {"Final results": ("test", "test"), "Development runs": ("dev", "dev"),
-               "Sample runs (illustrative)": ("fake", "test")}
-FILTERS = ["All questions", "Auditor caught a mistake", "FinTeam right, single agent wrong", "FinTeam right",
-           "FinTeam wrong", "Auditor broke a right answer"]
+# results file prefix -> (data split, badge shown to the audience)
+RESULT_SETS = [("test", "test", None), ("dev", "dev", "Development runs"), ("fake", "test", "Sample data")]
 FIG_CAPTIONS = {"fig1": "System architecture", "fig2": "Accuracy by system (95% CI)", "fig3": "Accuracy vs cost",
                 "fig4": "Accuracy by number of reasoning steps", "fig5": "Accuracy and cost by review rounds"}
-AVATAR = {"extractor": ":material/table_view:", "calculator": ":material/calculate:", "auditor": ":material/fact_check:",
-          "sandbox": ":material/terminal:", "single": ":material/smart_toy:", "error": ":material/error:"}
-ROLE = {"extractor": "finds the numbers", "calculator": "writes the calculation", "auditor": "reviews the work",
-        "sandbox": "runs the code", "single": "answers alone"}
+AGENTS = {
+    "extractor": ("Data Extractor", ":material/table_view:", "Reads the report and pulls out exactly the numbers the "
+                  "question needs, with where each one came from."),
+    "calculator": ("Quant", ":material/calculate:", "Turns those numbers into a short Python program, so the "
+                   "arithmetic is exact."),
+    "sandbox": ("Python sandbox", ":material/terminal:", "Runs the Quant's program safely and returns the result."),
+    "auditor": ("Auditor", ":material/fact_check:", "Double-checks the numbers and the formula. Approves the answer "
+                "or sends the work back to whoever made the mistake."),
+    "single": ("Single agent", ":material/smart_toy:", "One model doing everything alone."),
+    "error": ("Error", ":material/error:", ""),
+}
 
 CSS = """
 <style>
-#MainMenu, footer, [data-testid="stAppDeployButton"], [data-testid="stDecoration"] {display: none !important;}
-.block-container {padding-top: 1.6rem; max-width: 1180px;}
-.ft-brand {display: flex; align-items: center; gap: .75rem; margin-bottom: .15rem;}
-.ft-logo {width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg,#1F4E9E,#3A7BD5);
-          color: #fff; font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; justify-content: center;}
-.ft-name {font-size: 1.55rem; font-weight: 700; letter-spacing: -.02em; color: #1A1F2B; line-height: 1.1;}
-.ft-tag {color: #5B6472; font-size: .92rem;}
-.ft-flow {display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .6rem 0 1.1rem 0;
-          color: #5B6472; font-size: .85rem;}
-.ft-chip {background: #F4F6FA; border: 1px solid #E3E8F0; border-radius: 999px; padding: .2rem .7rem; color: #1A1F2B;}
-.ft-q {font-size: 1.3rem; font-weight: 600; line-height: 1.4; color: #1A1F2B; margin: .1rem 0 .4rem 0;}
-.ft-kpi-l {color: #5B6472; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em;}
-.ft-kpi-v {font-size: 1.55rem; font-weight: 700; color: #1A1F2B; line-height: 1.25;}
+#MainMenu, footer, [data-testid="stAppDeployButton"], [data-testid="stDecoration"],
+[data-testid="stSidebarCollapsedControl"] {display: none !important;}
+.block-container {padding-top: 1.4rem; max-width: 1040px;}
+.ft-brand {display: flex; align-items: center; gap: .7rem;}
+.ft-logo {width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg,#1F4E9E,#3A7BD5);
+          color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center;}
+.ft-name {font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em;}
+.ft-hero {text-align: center; padding: 2.2rem 0 1.2rem 0;}
+.ft-hero-logo {width: 72px; height: 72px; border-radius: 18px; margin: 0 auto 1rem auto; font-size: 1.7rem;
+               background: linear-gradient(135deg,#1F4E9E,#3A7BD5); color: #fff; font-weight: 700;
+               display: flex; align-items: center; justify-content: center;}
+.ft-hero h1 {font-size: 2.4rem; font-weight: 800; letter-spacing: -.03em; margin: 0; padding: 0;}
+.ft-hero p {font-size: 1.15rem; color: #4A5260; max-width: 640px; margin: .6rem auto 0 auto; line-height: 1.5;}
+.ft-card-t {font-weight: 700; font-size: 1.05rem; margin: .2rem 0 .3rem 0;}
+.ft-card-d {color: #4A5260; font-size: .93rem; line-height: 1.45;}
+.ft-step {color: #1F4E9E; font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;}
+.ft-q {font-size: 1.3rem; font-weight: 600; line-height: 1.4;}
+.ft-meaning {background: #F4F6FA; border-left: 3px solid #1F4E9E; padding: .55rem .8rem; border-radius: 6px;
+             color: #2B3240; font-size: .93rem; margin-top: .5rem;}
+.ft-final {text-align: center; padding: .6rem 0;}
+.ft-final-l {color: #4A5260; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em;}
+.ft-final-v {font-size: 2.6rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15;}
 .ft-ok {color: #1E7B34;} .ft-bad {color: #B42318;}
-.ft-journey {font-size: .92rem; color: #1A1F2B;}
+.ft-sum {font-size: 1.05rem; color: #2B3240; text-align: center; max-width: 720px; margin: .3rem auto 0 auto;}
 .ft-muted {color: #5B6472; font-size: .85rem;}
 </style>
 """
@@ -203,8 +217,36 @@ def cap(text: str) -> str:
     return text[:1].upper() + text[1:] if text else text
 
 
-def available_sets() -> list[str]:
-    return [label for label, (prefix, _) in RESULT_SETS.items() if any(RESULTS_DIR.glob(f"{prefix}_*.jsonl"))]
+PCT_WORDS = ("percent", "%", "percentage", "growth rate", "rate of", "return on", "portion", "proportion", "ratio")
+
+
+def as_percent(question: str) -> bool:
+    q = (question or "").lower()
+    return any(w in q for w in PCT_WORDS[:5])
+
+
+def show_value(v, pct: bool, gold=None) -> str:
+    """Display a number; for percent questions show it as a percentage (FinQA stores 14.46% as 0.1446)."""
+    if not pct or not isinstance(v, (int, float)) or isinstance(v, bool):
+        return fmt(v)
+    v = float(v)
+    try:
+        g = float(gold) if gold is not None else None
+    except (TypeError, ValueError):
+        g = None
+    if g is not None and abs(v - g) <= max(0.01 * abs(g), 1e-6) and abs(g) < 1.5:
+        v = 100 * v                      # the value is a fraction like the gold answer
+    elif g is None and abs(v) < 1:
+        v = 100 * v
+    return f"{v:,.2f}%" if abs(v) < 1000 else f"{v:,.0f}%"
+
+
+def active_set():
+    """The first results set that has files: real test results, then dev runs, then sample data."""
+    for prefix, split, badge in RESULT_SETS:
+        if any(RESULTS_DIR.glob(f"{prefix}_*.jsonl")):
+            return prefix, split, badge
+    return None, "test", None
 
 
 @st.cache_data(ttl=15, show_spinner=False)
@@ -212,37 +254,61 @@ def model_problem() -> str | None:
     return ollama_problem()
 
 
-def kpi(col, label: str, value: str, cls: str = ""):
-    col.markdown(f"<div class='ft-kpi-l'>{html.escape(label)}</div>"
-                 f"<div class='ft-kpi-v {cls}'>{html.escape(value)}</div>", unsafe_allow_html=True)
+def doc_label(ex: Example) -> str:
+    parts = ex.id.split("/")
+    company = parts[0]
+    year = parts[1] if len(parts) > 1 else ""
+    page = re.search(r"page_(\d+)", ex.id)
+    return f"{company} · {year} annual report" + (f" · page {page.group(1)}" if page else "")
 
 
-def show_report(ex: Example):
-    with st.expander("Source document · earnings report excerpt", icon=":material/description:"):
-        if ex.pre_text:
-            st.write(" ".join(ex.pre_text))
-        if ex.table:
-            st.table(pd.DataFrame(ex.table).astype(str))
-        if ex.post_text:
-            st.write(" ".join(ex.post_text))
+def meaning(step: dict, gold=None, pct=False) -> str:
+    """One plain-English sentence explaining what this step did."""
+    agent, out = step.get("agent"), step.get("output") or {}
+    if not isinstance(out, dict):
+        return ""
+    if agent == "extractor":
+        facts = [f for f in out.get("facts") or [] if isinstance(f, dict)]
+        if not facts:
+            return "It couldn't find the numbers it needed."
+        names = ", ".join(f"{f.get('name')} = {fmt(f.get('value')) if isinstance(f.get('value'), (int, float)) else f.get('value')}"
+                          for f in facts[:3])
+        return (f"Found {len(facts)} number{'s' if len(facts) != 1 else ''} in the report: {names}"
+                + ("…" if len(facts) > 3 else "."))
+    if agent == "calculator":
+        if out.get("code"):
+            return "Wrote a small program for the calculation, so there are no arithmetic slips."
+        return f"Worked out the answer in words: {fmt(out.get('answer'))}."
+    if agent == "sandbox":
+        if out.get("error"):
+            return "The program crashed, so the Quant gets one chance to fix it."
+        return f"The program ran and produced {show_value(out.get('answer'), pct, gold)}."
+    if agent == "auditor":
+        if str(out.get("verdict", "")).upper() == "APPROVE":
+            return "Checked the numbers and the formula and found no errors, so the answer is final."
+        who = AGENTS.get(out.get("target"), ("the team",))[0]
+        return f"Found a specific problem and sent the work back to the {who} to fix it."
+    if agent == "single":
+        return "A single model answered on its own."
+    return ""
 
 
-def show_step(step: dict, show_raw: bool):
+def render_step(step: dict, pct: bool, show_raw: bool, gold=None):
     agent = step.get("agent", "?")
     out = step.get("output") or {}
-    name = NAMES.get(agent, agent.title())
-    with st.chat_message(name, avatar=AVATAR.get(agent, ":material/chat:")):
-        head = f"**{name}** <span class='ft-muted'>· {ROLE.get(agent, '')}"
-        head += f" · review round {step['round']}</span>" if step.get("round") else "</span>"
-        st.markdown(head, unsafe_allow_html=True)
+    name, icon, _ = AGENTS.get(agent, (agent.title(), ":material/chat:", ""))
+    with st.chat_message(name, avatar=icon):
+        r = step.get("round")
+        st.markdown(f"**{name}**" + (f" <span class='ft-muted'>· review round {r}</span>" if r else ""),
+                    unsafe_allow_html=True)
         if not isinstance(out, dict):
             st.write(out)
         elif agent == "auditor":
             if str(out.get("verdict", "")).upper() == "APPROVE":
-                st.success("Approved — no errors found.", icon=":material/check_circle:")
+                st.success("Approved", icon=":material/check_circle:")
             else:
-                target = NAMES.get(out.get("target"), "the team")
-                st.error(f"Sent back to the {target}:" + "".join(f"\n- {i}" for i in out.get("issues") or []),
+                who = AGENTS.get(out.get("target"), ("the team",))[0]
+                st.error(f"Sent back to the {who}:" + "".join(f"\n- {i}" for i in out.get("issues") or []),
                          icon=":material/undo:")
         elif agent == "extractor":
             facts = [f for f in out.get("facts") or [] if isinstance(f, dict)]
@@ -251,266 +317,255 @@ def show_step(step: dict, show_raw: bool):
                 if "value" in df:
                     df["value"] = df["value"].map(lambda v: fmt(float(v)) if isinstance(v, (int, float)) else str(v))
                 df = df.loc[:, [c for c in df.columns if df[c].astype(str).str.strip().ne("").any()]]
-                df = df.rename(columns=str.capitalize)
-                st.dataframe(df.astype(str), hide_index=True, width="stretch")
-            else:
-                st.write("No numbers found.")
-            if out.get("formula_hint"):
-                st.caption(f"Plan: {out['formula_hint']}")
+                st.dataframe(df.rename(columns=str.capitalize).astype(str), hide_index=True, width="stretch")
         elif agent == "sandbox":
             if out.get("error"):
-                st.warning(f"The code failed: {str(out['error']).strip().splitlines()[-1]}", icon=":material/warning:")
+                st.warning(f"Error: {str(out['error']).strip().splitlines()[-1]}")
             else:
-                st.markdown(f"Result: **{fmt(out.get('answer'))}**")
+                st.markdown(f"Result: **{show_value(out.get('answer'), pct, gold)}**")
         elif agent == "error":
             st.warning(out.get("error", "error"))
-        else:  # calculator, single agent
-            if out.get("reasoning"):
-                st.write(out["reasoning"])
+        else:
             if out.get("code"):
                 st.code(out["code"], language="python")
-            if "verdict" in out:
-                st.markdown(f"Self-check: **{out['verdict']}**")
+            elif out.get("reasoning"):
+                st.write(out["reasoning"])
             if "answer" in out and not out.get("code"):
                 st.markdown(f"Answer: **{fmt(out['answer'])}**")
+        text = meaning(step, gold=gold, pct=pct)
+        if text:
+            st.markdown(f"<div class='ft-meaning'><b>What this means:</b> {html.escape(text)}</div>",
+                        unsafe_allow_html=True)
         if show_raw and step.get("raw"):
             st.caption("Raw model reply")
             st.text(step["raw"])
 
 
-def show_prediction(pred: dict, gold, show_raw: bool = False):
+def summary_sentence(pred: dict, gold, pct: bool) -> str:
     ans = pred.get("answer")
     ra = pred.get("round_answers") or []
+    trace = pred.get("trace") or []
+    revisions = sum(1 for s in trace if s.get("agent") == "auditor"
+                    and str((s.get("output") or {}).get("verdict", "")).upper() == "REVISE")
+    if ans is None:
+        return "The team couldn't produce an answer for this question."
+    s = f"FinTeam answered {show_value(ans, pct, gold)}"
+    if gold is not None:
+        ok = is_correct(ans, gold)
+        s += (", which matches the correct answer." if ok
+              else f", but the correct answer is {show_value(gold, pct, gold)}.")
+    else:
+        s += "."
+    if revisions and gold is not None and len(ra) > 1 and not is_correct(ra[0], gold) and is_correct(ans, gold):
+        s += f" The first attempt ({show_value(ra[0], pct, gold)}) was wrong; the Auditor caught it and the team fixed it."
+    elif revisions:
+        s += f" The Auditor sent the work back {revisions} time{'s' if revisions > 1 else ''} before approving."
+    else:
+        s += " The Auditor approved it on the first review."
+    return s
+
+
+def final_card(pred: dict, gold, question: str = ""):
+    ans = pred.get("answer")
+    pct = as_percent(question)
     ok = None if gold is None else is_correct(ans, gold)
     with st.container(border=True):
-        c1, c2, c3, c4, c5 = st.columns([1.2, 1.2, 1, 1, 1])
-        kpi(c1, "Answer", fmt(ans), "" if ok is None else ("ft-ok" if ok else "ft-bad"))
-        kpi(c2, "Correct answer", "—" if gold is None else fmt(gold))
-        with c3:
-            st.markdown("<div class='ft-kpi-l'>Verdict</div>", unsafe_allow_html=True)
-            if ok is None:
-                st.badge("No answer key", color="gray")
-            elif ok:
-                st.badge("Correct", icon=":material/check:", color="green")
-            else:
-                st.badge("Incorrect", icon=":material/close:", color="red")
-        kpi(c4, "Model calls", str(pred.get("llm_calls", 0)))
-        kpi(c5, "Time", f"{pred.get('latency_s', 0.0):.0f} s")
-        if len(ra) > 1:
-            parts = []
-            for i, a in enumerate(ra):
-                mark = "" if gold is None else (" ✓" if is_correct(a, gold) else " ✗")
-                parts.append(f"<span class='ft-chip'>{'Initial' if i == 0 else f'After review {i}'}: "
-                             f"{html.escape(fmt(a))}{mark}</span>")
-            st.markdown("<div class='ft-journey'>" + " → ".join(parts) + "</div>", unsafe_allow_html=True)
-            outcome = auditor_outcome(pred, gold)
-            if outcome == "fixed":
-                st.badge("Auditor caught and fixed a mistake", icon=":material/verified:", color="blue")
-            elif outcome == "broke":
-                st.badge("Review changed a correct answer", icon=":material/report:", color="orange")
-    if pred.get("error"):
-        st.warning(f"Something went wrong on this question: {pred['error']}")
-    trace = pred.get("trace") or []
-    if trace:
-        st.markdown("##### Agent workflow")
-        for step in trace:
-            show_step(step, show_raw)
+        c1, c2, c3 = st.columns(3)
+        c1.markdown(f"<div class='ft-final'><div class='ft-final-l'>FinTeam's answer</div>"
+                    f"<div class='ft-final-v {'' if ok is None else ('ft-ok' if ok else 'ft-bad')}'>"
+                    f"{html.escape(show_value(ans, pct, gold))}</div></div>", unsafe_allow_html=True)
+        gold_txt = "—" if gold is None else show_value(gold, pct, gold)
+        c2.markdown(f"<div class='ft-final'><div class='ft-final-l'>Correct answer</div>"
+                    f"<div class='ft-final-v'>{html.escape(gold_txt)}</div></div>", unsafe_allow_html=True)
+        verdict = "—" if ok is None else ("✓ Correct" if ok else "✗ Incorrect")
+        c3.markdown(f"<div class='ft-final'><div class='ft-final-l'>Result</div>"
+                    f"<div class='ft-final-v {'' if ok is None else ('ft-ok' if ok else 'ft-bad')}' "
+                    f"style='font-size:1.9rem;padding-top:.35rem'>{verdict}</div></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='ft-sum'>{html.escape(summary_sentence(pred, gold, pct))}</div>",
+                    unsafe_allow_html=True)
+        st.markdown(f"<div class='ft-muted' style='text-align:center;margin-top:.4rem'>"
+                    f"{pred.get('llm_calls', 0)} model calls · {pred.get('latency_s', 0.0):.0f} seconds</div>",
+                    unsafe_allow_html=True)
+    return pct
 
 
-def comparison_rows(prefix: str, ex: Example) -> list[dict]:
-    """How every system with stored results answered this question."""
+def comparison(prefix: str, ex: Example):
     rows = []
     for s in SYSTEMS:
         p = get_results(prefix, s).get(ex.id)
         if p is not None:
             rows.append({"System": SYS_LABEL.get(s, s), "Answer": fmt(p.get("answer")),
-                         "Correct": bool(is_correct(p.get("answer"), ex.gold)),
-                         "Model calls": p.get("llm_calls", 0), "Seconds": round(p.get("latency_s", 0.0))})
-    return rows
-
-
-def show_comparison(prefix: str, ex: Example):
-    rows = comparison_rows(prefix, ex)
+                         "Correct": bool(is_correct(p.get("answer"), ex.gold))})
     if len(rows) > 1:
-        st.markdown("##### All systems on this question")
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
-                     column_config={"Correct": st.column_config.CheckboxColumn("Correct")})
-
-
-def run_button(label: str, system: str, ex: Example, key: str, gold, show_raw: bool):
-    if model_problem():
-        st.info("Live runs need the local model (Ollama), which isn't running on this computer. "
-                "Saved runs are shown on the Questions tab.", icon=":material/cloud_off:")
-        return
-    if st.button(label, type="primary", key=f"btn::{key}", icon=":material/play_arrow:"):
-        with st.spinner("The agents are working… about a minute on the local model."):
-            st.session_state[key] = run_live(system, ex)
-    if key in st.session_state:
-        show_prediction(st.session_state[key], gold, show_raw)
+        with st.expander("How other approaches did on this question", icon=":material/compare_arrows:"):
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
+                         column_config={"Correct": st.column_config.CheckboxColumn("Correct")})
 
 
 # ------------------------------------------------------------------ pages
-def questions_page(system: str, set_label: str | None, filt: str, live: bool, show_raw: bool, picker):
-    prefix, data_split = RESULT_SETS.get(set_label, ("test", "test"))
-    examples = get_split(data_split)
+def go(page: str, **state):
+    st.session_state.update(page=page, **state)
+
+
+def top_bar(badge: str | None):
+    left, right = st.columns([3, 2])
+    with left:
+        st.markdown("<div class='ft-brand'><div class='ft-logo'>FT</div><div class='ft-name'>FinTeam</div></div>",
+                    unsafe_allow_html=True)
+    with right:
+        st.segmented_control("Navigation", ["Home", "Analyze", "Results"], key="page", label_visibility="collapsed",
+                             width="stretch")
+    if badge:
+        st.caption(f":orange-badge[:material/info: {badge}] Answers below come from {badge.lower()}, not the final runs.")
+
+
+def home_page():
+    st.markdown("<div class='ft-hero'><div class='ft-hero-logo'>FT</div><h1>FinTeam</h1>"
+                "<p>A team of three AI agents that answers numerical questions about company earnings reports, "
+                "checking its own work the way an analyst team would.</p></div>", unsafe_allow_html=True)
+    cols = st.columns(3)
+    for col, key, n in zip(cols, ["extractor", "calculator", "auditor"], [1, 2, 3]):
+        name, icon, desc = AGENTS[key]
+        with col.container(border=True, height="stretch"):
+            st.markdown(f"<div class='ft-step'>Agent {n}</div>", unsafe_allow_html=True)
+            st.markdown(f"#### {icon} {name}")
+            st.markdown(f"<div class='ft-card-d'>{desc}</div>", unsafe_allow_html=True)
+    st.write("")
+    _, mid, _ = st.columns([1.3, 1, 1.3])
+    mid.button("Start analysis", type="primary", icon=":material/arrow_forward:", width="stretch",
+               key="start", on_click=go, args=("Analyze",), kwargs={"stage": "choose"})
+
+
+def analyze_page(prefix, split):
+    examples = get_split(split)
     if examples is None:
         st.error("The FinQA questions aren't downloaded yet. Run `python scripts/download_data.py`.")
         return
     by_id = {e.id: e for e in examples}
-    results = get_results(prefix, system) if set_label else {}
-    ids = [e.id for e in sample_examples(examples, SAMPLE_N.get(data_split, 100))]
-    ids += [i for i in results if i not in set(ids) and i in by_id]
+    results = get_results(prefix, "team_full") if prefix else {}
+    sample_ids = [e.id for e in sample_examples(examples, SAMPLE_N.get(split, 100))]
+    ids = [i for i in sample_ids if i in results] or sample_ids
+    live_ok = model_problem() is None
 
-    if filt != FILTERS[0] and results:
-        singles = [get_results(prefix, s) for s in SYSTEMS if s.startswith("single_") and s != system]
-
-        def keep(i):
-            p = results.get(i)
-            if p is None:
-                return False
-            g = by_id[i].gold
-            right = is_correct(p.get("answer"), g)
-            return {"Auditor caught a mistake": auditor_outcome(p, g) == "fixed",
-                    "Auditor broke a right answer": auditor_outcome(p, g) == "broke",
-                    "FinTeam right": right, "FinTeam wrong": not right,
-                    "FinTeam right, single agent wrong": right and any(
-                        i in o and not is_correct(o[i].get("answer"), g) for o in singles)}[filt]
-        ids = [i for i in ids if keep(i)] or ids
-    elif results:
-        ids = [i for i in ids if i in results] + [i for i in ids if i not in results]
-
-    with picker:
-        if st.session_state.get("example_id") not in ids:
-            st.session_state["example_id"] = ids[0]
-
-        def label(i):
-            p = results.get(i)
-            q = cap(by_id[i].question)
-            mark = "" if p is None else ("✓ " if is_correct(p.get("answer"), by_id[i].gold) else "✗ ")
-            return mark + (q if len(q) < 64 else q[:61] + "…")
-
-        ex_id = st.selectbox(f"Question · {len(ids)} available", ids, format_func=label, key="example_id")
-        st.button("Random question", icon=":material/shuffle:", width="stretch",
-                  on_click=lambda: st.session_state.update(example_id=random.choice(ids)))
-    ex = by_id[ex_id]
-
+    # ---- step 1: choose
+    st.markdown("<div class='ft-step'>Step 1 · Choose a report and a question</div>", unsafe_allow_html=True)
+    docs = {}
+    for i in ids:
+        docs.setdefault(doc_label(by_id[i]), []).append(i)
+    doc_names = sorted(docs)
+    if st.session_state.get("doc") not in doc_names:
+        showcase = [i for i in ids if i in results and auditor_outcome(results[i], by_id[i].gold) == "fixed"]
+        st.session_state["doc"] = doc_label(by_id[showcase[0]]) if showcase else doc_names[0]
     with st.container(border=True):
-        st.markdown(f"<div class='ft-q'>{html.escape(cap(ex.question))}</div>", unsafe_allow_html=True)
-        company, year = (ex.id.split("/") + ["", ""])[:2]
-        b1, b2, _ = st.columns([1, 1, 4])
-        with b1:
-            st.badge(f"{ex.num_steps}-step calculation", icon=":material/functions:", color="gray")
-        with b2:
-            st.badge(f"{company} · {year} report", icon=":material/apartment:", color="gray")
-        show_report(ex)
+        c1, c2 = st.columns([1, 1.6])
+        with c1:
+            doc = st.selectbox("Earnings report", doc_names, key="doc")
+        qids = docs[doc]
+        if st.session_state.get("qid") not in qids:
+            st.session_state["qid"] = qids[0]
+        with c2:
+            qid = st.selectbox("Question", qids, key="qid", format_func=lambda i: cap(by_id[i].question))
+        ex = by_id[qid]
+        with st.expander("Preview the report", icon=":material/description:"):
+            if ex.pre_text:
+                st.write(" ".join(ex.pre_text)[:1500] + ("…" if len(" ".join(ex.pre_text)) > 1500 else ""))
+            if ex.table:
+                st.table(pd.DataFrame(ex.table).astype(str))
+        b1, b2 = st.columns([1, 3])
+        b1.button("Run analysis", type="primary", icon=":material/play_arrow:", key="run", width="stretch",
+                  on_click=go, args=("Analyze",), kwargs={"stage": "run", "ran": qid, "animate": True})
+        b2.button("Surprise me", icon=":material/shuffle:", key="random",
+                  on_click=lambda: st.session_state.update(qid=None, doc=doc_label(by_id[random.choice(ids)])))
 
-    if live:
-        run_button(f"Run {SYS_LABEL.get(system, system)} on this question", system, ex,
-                   f"live::{system}::{ex_id}", ex.gold, show_raw)
+    if st.session_state.get("stage") != "run" or st.session_state.get("ran") != qid:
         return
-    if ex_id in results:
-        show_prediction(results[ex_id], ex.gold, show_raw)
-        show_comparison(prefix, ex)
-    elif not set_label:
-        st.info("No saved runs yet. Results appear here once the experiments have run.", icon=":material/hourglass_empty:")
+
+    # ---- step 2: the agents work
+    st.write("")
+    st.markdown("<div class='ft-step'>Step 2 · The agents work on it</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='ft-q'>{html.escape(cap(ex.question))}</div>", unsafe_allow_html=True)
+    animate = st.session_state.pop("animate", False)
+    pred = None
+    if live_ok and st.session_state.get("live", True):
+        key = f"live::{qid}"
+        if key not in st.session_state:
+            with st.status("The agents are working… about a minute on the local model.", expanded=False):
+                st.session_state[key] = run_live("team_full", ex)
+        pred = st.session_state[key]
+        st.caption(":green-badge[:material/bolt: Live run]")
     else:
-        st.info(f"{SYS_LABEL.get(system, system)} has no saved run for this question.", icon=":material/info:")
+        pred = results.get(qid)
+        if pred is None:
+            st.info("There's no recorded run for this question yet, and the live model isn't available on this "
+                    "computer.", icon=":material/info:")
+            return
+        st.caption(":gray-badge[:material/history: Recorded run, replayed step by step]")
+    pct = as_percent(ex.question)
+    for step in pred.get("trace") or []:
+        if animate:
+            name = AGENTS.get(step.get("agent"), (step.get("agent", ""),))[0]
+            with st.spinner(f"{name} is working…"):
+                time.sleep(STEP_DELAY)
+        render_step(step, pct, st.session_state.get("raw", False), ex.gold)
+
+    # ---- step 3: the answer
+    st.write("")
+    st.markdown("<div class='ft-step'>Step 3 · The answer</div>", unsafe_allow_html=True)
+    final_card(pred, ex.gold, ex.question)
+    comparison(prefix, ex)
+    st.button("Try another question", icon=":material/refresh:", key="again",
+              on_click=go, args=("Analyze",), kwargs={"stage": "choose", "qid": None})
 
 
-def custom_page(system: str, show_raw: bool):
-    with st.container(border=True):
-        st.markdown("<div class='ft-q'>Ask your own question</div>", unsafe_allow_html=True)
-        st.caption("Paste a small table and ask a numerical question about it.")
-        question = st.text_input("Question", "What was the percentage change in revenue from 2022 to 2023?")
-        table_text = st.text_area("Table · one row per line, cells separated by |",
-                                  "item | 2023 | 2022\nrevenue | $ 1,250 | $ 1,100\nnet income | 210 | 180", height=110)
-        ex = make_custom_example(question, table_text)
-        if ex.table:
-            st.table(pd.DataFrame(ex.table).astype(str))
-    if ex.question:
-        run_button(f"Run {SYS_LABEL.get(system, system)}", system, ex, f"custom::{system}", None, show_raw)
-
-
-def results_page():
+def results_page(prefix):
     summary = RESULTS_DIR / "summary.csv"
-    figs = sorted(FIGURES_DIR.glob("fig*.png")) if FIGURES_DIR.exists() else []
-    if not summary.exists() and not figs:
-        st.info("Results appear here once the experiments have run.", icon=":material/hourglass_empty:")
-        return
+    rows = []
     if summary.exists():
         df = pd.read_csv(summary)
-        df = df[df["split"] == "test"] if (df["split"] == "test").any() else df
-        team = df[df["system"] == "team_full"]
-        base = df[df["system"].str.startswith("single_")]
-        if len(team) and len(base):
-            best = base.loc[base["accuracy"].idxmax()]
-            k1, k2, k3 = st.columns(3)
-            with k1.container(border=True):
-                kpi(st, "FinTeam accuracy", f"{100 * team['accuracy'].iloc[0]:.1f}%")
-            with k2.container(border=True):
-                kpi(st, "Best single agent", f"{100 * best['accuracy']:.1f}%")
-            with k3.container(border=True):
-                kpi(st, "Difference", f"{100 * (team['accuracy'].iloc[0] - best['accuracy']):+.1f} pts")
-        df = df.assign(system=df["system"].map(lambda s: SYS_LABEL.get(s, s)), accuracy=df["accuracy"] * 100)
-        df = df.rename(columns={"system": "System", "n": "Questions", "accuracy": "Accuracy",
-                                "avg_calls": "Calls / question", "avg_latency_s": "Seconds / question"})
-        st.dataframe(df[["System", "Accuracy", "Questions", "Calls / question", "Seconds / question"]]
-                     .sort_values("Accuracy", ascending=False), hide_index=True, width="stretch",
-                     column_config={"Accuracy": st.column_config.ProgressColumn("Accuracy", format="%.1f%%",
-                                                                                min_value=0, max_value=100)})
-    cols = st.columns(2)
-    for i, p in enumerate(figs):
-        with cols[i % 2]:
-            st.image(str(p), caption=FIG_CAPTIONS.get(p.stem.split("_")[0], p.stem), width="stretch")
-
-
-def header(set_label: str | None):
-    left, right = st.columns([3, 1.3])
-    with left:
-        st.markdown("<div class='ft-brand'><div class='ft-logo'>FT</div><div><div class='ft-name'>FinTeam</div>"
-                    "<div class='ft-tag'>Multi-agent financial analyst for earnings-report questions</div></div></div>",
-                    unsafe_allow_html=True)
-    with right:
-        live = (":gray-badge[:material/cloud_off: Live model offline]" if model_problem()
-                else ":green-badge[:material/bolt: Live model ready]")
-        runs = ""
-        if set_label:
-            color = "orange" if "illustrative" in set_label else "blue"
-            runs = f" :{color}-badge[:material/folder_open: {set_label}]"
-        st.markdown(f"<div style='text-align:right;padding-top:.5rem'>\n\n{live}{runs}\n\n</div>",
-                    unsafe_allow_html=True)
-    st.markdown("<div class='ft-flow'><span class='ft-chip'>Earnings report</span>→<span class='ft-chip'>Data Extractor</span>"
-                "→<span class='ft-chip'>Quant</span>→<span class='ft-chip'>Python sandbox</span>→"
-                "<span class='ft-chip'>Auditor</span>→<span class='ft-chip'>Answer</span></div>",
-                unsafe_allow_html=True)
+        df = df[df["split"] == "test"]
+        rows = df.to_dict("records")
+    if not rows:
+        st.info("The overall results will appear here after the experiments have run.", icon=":material/hourglass_empty:")
+        return
+    df = pd.DataFrame(rows)
+    team = df[df["system"] == "team_full"]
+    base = df[df["system"].str.startswith("single_")]
+    st.markdown("<div class='ft-step'>Overall results · 100 test questions</div>", unsafe_allow_html=True)
+    if len(team) and len(base):
+        best = base.loc[base["accuracy"].idxmax()]
+        k1, k2, k3 = st.columns(3)
+        k1.metric("FinTeam accuracy", f"{100 * team['accuracy'].iloc[0]:.0f}%", border=True)
+        k2.metric(f"Best single agent ({SYS_LABEL.get(best['system'], best['system'])})", f"{100 * best['accuracy']:.0f}%",
+                  border=True)
+        k3.metric("FinTeam's advantage", f"{100 * (team['accuracy'].iloc[0] - best['accuracy']):+.0f} points", border=True)
+    chart = df.assign(System=df["system"].map(lambda s: SYS_LABEL.get(s, s)), Accuracy=df["accuracy"] * 100)
+    st.bar_chart(chart.sort_values("Accuracy"), x="System", y="Accuracy", horizontal=True, height=320,
+                 color="#1F4E9E", y_label="Accuracy (%)", x_label="")
+    figs = sorted(FIGURES_DIR.glob("fig*.png")) if FIGURES_DIR.exists() else []
+    if figs:
+        with st.expander("Detailed figures", icon=":material/insert_chart:"):
+            for p in figs:
+                st.image(str(p), caption=FIG_CAPTIONS.get(p.stem.split("_")[0], p.stem), width="stretch")
 
 
 def main():
-    st.set_page_config(page_title="FinTeam · Multi-agent financial analyst", page_icon="📊", layout="wide")
+    st.set_page_config(page_title="FinTeam · AI financial analyst team", page_icon="📊", layout="centered",
+                       initial_sidebar_state="collapsed")
     st.markdown(CSS, unsafe_allow_html=True)
-    sets = available_sets()
-    with st.sidebar:
-        st.markdown("**Workspace**")
-        names = list(SYSTEMS)
-        system = st.selectbox("System", names, index=names.index("team_full"),
-                              format_func=lambda s: SYS_LABEL.get(s, s), key="system")
-        picker = st.container()
-        st.divider()
-        with st.expander("Options", icon=":material/tune:"):
-            set_label = st.radio("Saved runs", sets, key="result_set") if sets else None
-            filt = st.selectbox("Show", FILTERS, key="filter")
-            live = st.toggle("Run live instead of showing saved runs", key="live")
-            show_raw = st.toggle("Show raw model replies", key="raw")
-        st.caption("Model: Qwen 2.5 7B (local) · Data: FinQA test set")
-
-    header(set_label)
-    t_q, t_custom, t_results = st.tabs(["Questions", "Ask your own", "Results"])
-    with t_q:
-        questions_page(system, set_label, filt, live, show_raw, picker)
-    with t_custom:
-        custom_page(system, show_raw)
-    with t_results:
-        results_page()
+    if not st.session_state.get("page"):   # also covers deselecting the nav control
+        st.session_state["page"] = "Home"
+    prefix, split, badge = active_set()
+    top_bar(badge if st.session_state["page"] == "Analyze" else None)
+    page = st.session_state["page"]
+    if page == "Home":
+        home_page()
+    elif page == "Analyze":
+        analyze_page(prefix, split)
+    else:
+        results_page(prefix)
+    with st.expander("Settings", icon=":material/settings:"):
+        st.toggle("Run live when the local model is available", value=True, key="live")
+        st.toggle("Show raw model replies", key="raw")
 
 
 if __name__ == "__main__":

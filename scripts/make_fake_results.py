@@ -43,12 +43,9 @@ def right(gold):
 
 OPS = {"subtract": "-", "add": "+", "multiply": "*", "divide": "/"}
 ISSUES = {
-    "extractor": ["The 2015 value was taken from the 2014 column; use the 2015 column of the same row.",
-                  "The value used is from the wrong row; the question asks about the total, not one segment.",
-                  "The table shows this number in millions but it was copied as thousands."],
-    "calculator": ["The question asks for a percent change; divide the change by the earlier year's value.",
-                   "The subtraction is reversed: the change is the new value minus the old value.",
-                   "This should be the average of the values, not their sum."],
+    "extractor": ["The years are mixed up: the newer value and the older value were swapped. Re-read the column "
+                  "headers and take each number from the year the question names."],
+    "calculator": ["The subtraction is reversed: a change is the newer value minus the older value."],
 }
 
 
