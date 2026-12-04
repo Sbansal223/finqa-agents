@@ -146,3 +146,17 @@ def test_system_never_raises(monkeypatch):
     monkeypatch.setattr(common, "call_llm", boom)
     p = team.run_team(EX, {})
     assert p.answer is None and "Ollama down" in p.error
+
+
+def test_clean_code_handles_fences_and_indentation():
+    from finqa_agents.common import clean_code
+    from finqa_agents.sandbox import run_python
+    for raw in ["```python\nanswer = 5829 - 5735\n```", "python\nanswer = 94", "  x = 94\n  answer = x", "```\nanswer=94\n```"]:
+        assert run_python(clean_code(raw))["answer"] == 94.0
+
+
+def test_fenced_code_from_quant_runs_first_time(monkeypatch):
+    fake = FakeLLM(monkeypatch, extractor=[FACTS_OK], calculator=[{"code": "```python\nanswer = 5829 - 5735\n```"}],
+                   auditor=[APPROVE])
+    p = team.run_team(EX, {})
+    assert p.answer == 94.0 and fake.roles().count("calculator") == 1

@@ -1,5 +1,5 @@
 """Quant: turns the facts into Python (or, with use_code=False, does the arithmetic in words)."""
-from ..common import ask_json, normalize, step
+from ..common import ask_json, clean_code, normalize, step
 from ..llm import Usage
 from ..prompts import (QUANT_SYSTEM, QUANT_SYSTEM_NO_CODE, QUANT_SYSTEM_NO_CODE_NO_EXTRACTOR,
                        QUANT_SYSTEM_NO_EXTRACTOR, quant_user)
@@ -36,13 +36,13 @@ def quant_step(ex: Example, facts, usage: Usage, model: str | None = None, feedb
         steps.append(step("sandbox", round_, {"code": code, "answer": res["answer"], "error": res["error"]}))
         return res
 
-    code = str(out.get("code") or "")
+    code = clean_code(out.get("code"))
     res = run(code)
     if not res["ok"]:
         out2, raw2 = calculate(ex, facts, usage, model, feedback=feedback, previous={"code": code},
                                sandbox_error=res["error"], use_code=True)
         steps.append(step("calculator", round_, out2, raw2))
-        out, code = out2, str(out2.get("code") or "")
+        out, code = out2, clean_code(out2.get("code"))
         res = run(code)
     return {"answer": normalize(res["answer"]) if res["ok"] else None, "code": code,
             "reasoning": out.get("reasoning"), "sandbox_error": None if res["ok"] else res["error"]}, steps

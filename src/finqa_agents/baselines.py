@@ -1,7 +1,7 @@
 """Single-agent baselines (PROJECT_PLAN §3 and §7.2). Every function: (ex, cfg) -> Prediction, never raises."""
 import json
 
-from .common import CONVENTIONS, ask_json, normalize, question_block, safe, step
+from .common import CONVENTIONS, ask_json, clean_code, normalize, question_block, safe, step
 from .sandbox import run_python
 from .scoring import is_correct
 
@@ -48,14 +48,14 @@ def _pot(run, round_: int = 0) -> tuple[str, dict]:
     block = question_block(run.ex)
     out, raw = ask_json(POT_SYSTEM, block, run.usage)
     run.add(step("single", round_, out, raw))
-    code = str(out.get("code") or "")
+    code = clean_code(out.get("code"))
     res = _sandbox(run, code, round_)
     if not res["ok"]:
         user = (f"{block}\n\nYour previous code:\n{code}\n\nIt failed with: {res['error']}\n"
                 "Fix it and return the full corrected JSON.")
         out, raw = ask_json(POT_SYSTEM, user, run.usage)
         run.add(step("single", round_, out, raw))
-        code = str(out.get("code") or "")
+        code = clean_code(out.get("code"))
         res = _sandbox(run, code, round_)
     if res["ok"]:
         run.answer = normalize(res["answer"])
@@ -125,7 +125,7 @@ def single_selfrefine(run, cfg):
         run.add(step("single", r, out, raw))
         if str(out.get("verdict", "")).upper() != "FIX" or not out.get("code"):
             break
-        code = str(out["code"])
+        code = clean_code(out["code"])
         res = _sandbox(run, code, r)
         if res["ok"]:
             run.answer = normalize(res["answer"])

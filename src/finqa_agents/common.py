@@ -1,5 +1,6 @@
 """Helpers shared by the baselines and the team: JSON calls with one retry, trace steps,
 answer normalization, and a wrapper that turns any system into one that never raises."""
+import textwrap
 import time
 import traceback
 
@@ -43,6 +44,20 @@ def step(agent: str, round_: int, output, raw: str = "") -> dict:
 def normalize(answer):
     """Model answer -> float, 'yes'/'no' or None (same parser the scorer uses)."""
     return parse_answer(answer)
+
+
+def clean_code(code) -> str:
+    """Model code -> runnable source: drop ```python fences and a stray leading 'python' line."""
+    code = str(code or "").strip("\n")
+    if code.lstrip().startswith("```"):
+        code = code.lstrip()
+        code = code.split("\n", 1)[1] if "\n" in code else ""
+    if code.rstrip().endswith("```"):
+        code = code.rstrip()[:-3]
+    lines = code.split("\n")
+    if lines and lines[0].strip().lower() == "python":
+        lines = lines[1:]
+    return textwrap.dedent("\n".join(lines)).strip("\n")
 
 
 def question_block(ex: Example) -> str:
