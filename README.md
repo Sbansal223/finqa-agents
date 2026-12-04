@@ -5,6 +5,17 @@ Everything runs for free on a local model (Qwen 2.5 7B through Ollama).
 
 **Team:** Somay Bansal (team leader), Alvin, Anurga, AP
 
+## ▶ Run the experiments in the cloud (no install needed)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Sbansal223/finqa-agents/blob/main/notebooks/run_experiments_colab.ipynb)
+
+1. Click the button above and sign in with any Google account.
+2. **Runtime → Change runtime type → T4 GPU → Save**, then **Runtime → Run all**.
+3. Keep the tab open. When it finishes, it downloads `results.zip`; send it to Somay (or commit the `results/` files).
+
+It runs all 8 systems with the same model as the plan (Qwen 2.5 7B through Ollama) on Google's free GPU.
+Link: https://colab.research.google.com/github/Sbansal223/finqa-agents/blob/main/notebooks/run_experiments_colab.ipynb
+
 ## Teammates: start here
 
 1. Accept the GitHub invite, then clone: `git clone https://github.com/Sbansal223/finqa-agents.git`
