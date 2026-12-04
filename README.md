@@ -66,6 +66,8 @@ caffeinate -i python scripts/run_eval.py --system team_full --split test --n 100
 caffeinate -i bash scripts/run_all.sh single_direct single_cot
 ```
 
+**No laptop?** [`notebooks/run_experiments_colab.ipynb`](https://colab.research.google.com/github/Sbansal223/finqa-agents/blob/main/notebooks/run_experiments_colab.ipynb) runs all 8 systems with the same model on a free Colab GPU: Runtime → T4 GPU, then Run all; it downloads `results.zip` at the end.
+
 Each run writes `results/<split>_<system>.jsonl` (one prediction per line, with the full agent trace) and
 updates `results/summary.csv`. System names are listed in `src/finqa_agents/registry.py`.
 `caffeinate -i` keeps a Mac awake during long runs; leave it out on Windows or Linux.
