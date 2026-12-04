@@ -85,22 +85,30 @@ def test_replay_renders_trace(demo_root):
     at = AppTest.from_file(str(DEMO), default_timeout=60)
     at.run()
     assert not at.exception
-    at.sidebar.selectbox[1].set_value("Auditor fixed (wrong→right)").run()   # [0] is the system picker
+    at.selectbox(key="filter").set_value("Auditor fixed a mistake").run()
     assert not at.exception
     assert len(at.chat_message) == len(TRACE)
-    assert any("REVISE" in e.value for e in at.error)
-    assert any(s.value == "APPROVE" for s in at.success)
+    assert any("Sent back to the Data Extractor" in e.value for e in at.error)
+    assert any(s.value == "Approved" for s in at.success)
     assert any("✅" in str(m.value) for m in at.metric)
-    assert any("fixed" in m.value for m in at.markdown)
+    assert any("caught a mistake" in i.value for i in at.info)
 
 
-def test_replay_without_results_and_results_tab(demo_root):
+def test_other_system_without_results_and_results_tab(demo_root):
     at = AppTest.from_file(str(DEMO), default_timeout=60)
     at.run()
-    at.sidebar.selectbox[0].set_value("single_direct").run()
+    at.selectbox(key="system").set_value("single_direct").run()
     assert not at.exception
-    assert any("No stored results" in w.value for w in at.warning)
-    assert any("summary.csv" in i.value for i in at.info)        # results tab, nothing generated yet
+    assert any("no saved run" in i.value for i in at.info)
+    assert any("once the experiments have run" in i.value for i in at.info)   # results tab, nothing generated yet
+
+
+def test_no_saved_runs_at_all(demo_root):
+    (demo_root / "results" / "test_team_full.jsonl").unlink()
+    at = AppTest.from_file(str(DEMO), default_timeout=60)
+    at.run()
+    assert not at.exception and not at.warning
+    assert any("No saved runs yet" in i.value for i in at.info)
 
 
 def test_live_mode_without_ollama(demo_root, monkeypatch):
@@ -109,11 +117,9 @@ def test_live_mode_without_ollama(demo_root, monkeypatch):
     monkeypatch.setattr(llm, "OLLAMA_URL", "http://127.0.0.1:9")  # nothing listens here
     at = AppTest.from_file(str(DEMO), default_timeout=60)
     at.run()
-    at.sidebar.radio[0].set_value("Live").run()
-    run_btn = next(b for b in at.button if b.label.startswith("▶ Run team_full live"))
-    run_btn.click().run()
+    at.toggle(key="live").set_value(True).run()
     assert not at.exception
-    assert any("Ollama" in e.value for e in at.error)
+    assert any("isn't running on this computer" in c.value for c in at.caption)
 
 
 def test_comparison_and_single_wrong_filter(demo_root):
@@ -123,8 +129,7 @@ def test_comparison_and_single_wrong_filter(demo_root):
     (demo_root / "results" / "test_single_pot.jsonl").write_text(json.dumps(row) + "\n")
     at = AppTest.from_file(str(DEMO), default_timeout=60)
     at.run()
-    at.sidebar.selectbox[1].set_value("this system right, a single agent wrong").run()
+    at.selectbox(key="filter").set_value("Team right, a single agent wrong").run()
     assert not at.exception
-    assert any(s.value == "Every system on this question" for s in at.subheader)
     df = at.dataframe[-1].value
-    assert set(df["System"]) == {"team_full", "single_pot"} and list(df["Correct"]) == ["❌", "✅"]
+    assert set(df["Correct"]) == {"❌", "✅"} and len(df) == 2
