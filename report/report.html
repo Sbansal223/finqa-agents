@@ -190,13 +190,6 @@ we measured how often that happened (RQ4).</p>
       the whole block.</li>
 </ul>
 
-<h3>2.7 Demo application</h3>
-<p>For the recitation demo we built a web app in Streamlit. It explains what FinTeam does, lets the user pick an
-earnings report and a question, and then shows each agent's message one at a time with a plain-English explanation
-of what it means. It can run the agents live on the local model or replay a recorded run from our experiments. The
-home page is shown below, and a full run is shown in Section 4.3.</p>
-<div class="img"><img src="figures/fig0_demo_home.png" style="width:72%; border:1px solid #ddd"></div>
-
 <h2>3. Evaluation</h2>
 
 <h3>3.1 Sample and metric</h3>
@@ -309,25 +302,26 @@ expensive.</p>
 "approve unless you find a concrete error" rule worked as intended. One result surprised us. Across 71 revision
 requests, the Auditor always sent the work back to the Quant and never to the Extractor, even when the real mistake
 was a wrong number. Instead, it wrote the correct numbers into its issues, and the Quant used them. The example
-below shows this on a real question: <i>"What percentage of total obligations are operating lease obligations?"</i>
-(gold answer 88.93%).</p>
-<pre class="plain"><b>Data Extractor:</b> Operating lease obligations total = 5419 (thousands)
-                Total obligations = 5419 (thousands)
-                (wrong: both numbers were taken from the same table cell)
-<b>Quant:</b>          answer = (operating_lease义务 / total义务) * 100
-                (the Chinese characters are the model's own variable names)
-<b>Sandbox:</b>        answer = 100.0
-<b>Auditor:</b>        REVISE, sent to the Quant: "The operating lease obligations total is
-                $4819,000, and the total obligations are $5419,000. The correct
-                calculation should be (4819 / 5419) * 100, which results in
-                approximately 88.91%."
-<b>Quant:</b>          answer = (4819 / 5419) * 100
-<b>Sandbox:</b>        answer = 88.928
+below shows a real question where the Auditor fixed a wrong answer: <i>"What was the average cost per share for the
+share repurchases in 2012?"</i> (gold answer $92). The report says PPG repurchased "1 million shares at a cost of $92
+million".</p>
+<pre class="plain"><b>Data Extractor:</b> shares repurchased in 2012 = 1 (million)
+                cost of share repurchases = 92 (million)
+<b>Quant:</b>          {"answer": "92 / 1 * 1000000"}
+<b>Sandbox:</b>        Error: code did not set answer   (the problem from Section 4.3)
+<b>Quant (retry):</b>  answer = 92 / 1 * 1000000
+<b>Sandbox:</b>        answer = 92,000,000
+<b>Auditor:</b>        REVISE, sent to the Quant: "The formula used to calculate
+                the average cost per share is incorrect. The number of
+                shares repurchased in 2012 is 1 million, not 1. The correct
+                calculation should be 92,000,000 / 1,000,000."
+<b>Quant:</b>          answer = 92000000 / 1000000
+<b>Sandbox:</b>        answer = 92.0
 <b>Auditor:</b>        APPROVE
-<b>Final answer:</b>   88.93% (correct)</pre>
-<p>The Auditor caught an answer of 100% that was clearly unreasonable and found the right number in the table. But
-the mistake was made by the Extractor, so in a strict sense the Auditor sent it to the wrong agent. The fix still
-worked, but the Extractor never had a chance to correct itself.</p>
+<b>Final answer:</b>   $92 per share (correct)</pre>
+<p>The Auditor noticed that an average share price of $92 million was not reasonable and identified the units
+mistake (1 versus 1 million shares). The numbers came from the Extractor, but the Auditor sent the fix to the Quant
+and wrote the correct calculation into its issue, which is the routing pattern described above.</p>
 
 <h3>4.3 Why did the team lose? Error analysis</h3>
 <p>We grouped every failed question of each system into types, using the error message and by comparing the answer
@@ -354,7 +348,8 @@ and neither the team nor the baselines removed it. Second, most of the differenc
 <p>The team's largest problem was that in 10 questions the Quant wrote its result as a dictionary, such as
 <code>{'answer': 35.38}</code>, instead of Python code like <code>answer = 35.38</code>, so the sandbox found no
 answer. <b>In 7 of those 10 the value inside was correct.</b> If the sandbox had simply read that value, the team
-would have scored 54% instead of 47%. The screenshot below from our demo app shows this problem on a real question
+would have scored 54% instead of 47%. The screenshot below, from the web interface we built to view each agent's messages step by step, shows
+this problem on a real question
 from our results. The Quant's first reply is a dictionary, the sandbox reports the error, and on its one retry the
 Quant writes proper code and gets the correct answer (13.62%). The question asked for the percentage
 change in the carrying value of an investment from 2016 to 2017 (gold answer 13.62%). In the 10 failed cases, the retry made the same
@@ -411,15 +406,6 @@ team's crashes were spread evenly across difficulty levels.</p>
       Colab GPU with four questions in parallel and resumable runs finished all experiments in about 1.5 hours at no
       cost. If we extended this project, we would fix the message format, add the stronger-Auditor experiment, and
       use more test questions.</li>
-</ul>
-
-<h2>Team Contributions</h2>
-<ul>
-  <li><b>Somay Bansal (team leader):</b> project plan and coordination, core library and integration, the demo app,
-      the final report and submission.</li>
-  <li><b>Alvin James:</b> data loading, the single-agent baselines and the evaluation runner.</li>
-  <li><b>Anurag Palakurti:</b> the multi-agent team (agents, prompts and orchestrator).</li>
-  <li><b>Aryan Patel:</b> running the experiments on the local model and Colab, analysis and figures.</li>
 </ul>
 
 <h2>Appendix: Final Prompts (shortened)</h2>
