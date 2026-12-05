@@ -20,8 +20,8 @@ Link: https://colab.research.google.com/github/Sbansal223/finqa-agents/blob/main
 
 1. Accept the GitHub invite, then clone: `git clone https://github.com/Sbansal223/finqa-agents.git`
 2. Install **Ollama** from [ollama.com](https://ollama.com) and open it.
-3. Open the `finqa-agents` folder and follow the setup below.
-
+3. Open the `finqa-agents` folder and follow the checklist in
+   **[PROJECT_PLAN.md §0](PROJECT_PLAN.md#0-how-to-use-this-document-start-here)**.
 
 The full design, work split, timeline and report outline are in **[PROJECT_PLAN.md](PROJECT_PLAN.md)**.
 
