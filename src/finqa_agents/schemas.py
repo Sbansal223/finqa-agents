@@ -22,7 +22,7 @@ class Prediction:
     answer: float | str | None     # final answer (number, "yes"/"no", or None if failed)
     correct: bool = False          # filled by run_eval.py using scoring.is_correct
     round_answers: list = field(default_factory=list)  # answer after each round (team systems)
-    trace: list[dict[str, Any]] = field(default_factory=list)  # see "Trace format" in PROJECT_PLAN.md
+    trace: list[dict[str, Any]] = field(default_factory=list)  # one dict per agent step: agent, round, output, raw, running cost totals
     llm_calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0

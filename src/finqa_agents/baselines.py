@@ -1,4 +1,4 @@
-"""Single-agent baselines (PROJECT_PLAN §3 and §7.2). Every function: (ex, cfg) -> Prediction, never raises."""
+"""Single-agent baselines. Every function: (ex, cfg) -> Prediction, never raises."""
 import json
 
 from .common import CONVENTIONS, ask_json, clean_code, normalize, question_block, safe, step

@@ -1,5 +1,5 @@
-"""All team prompts (PROJECT_PLAN §2.2) and the functions that build each user message.
-Tune these on the dev split only, and log every change in report/tuning_log.md."""
+"""All team prompts and the functions that build each user message.
+Tune these on the dev split only, never on test."""
 import json
 
 from .schemas import Example, format_document

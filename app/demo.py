@@ -30,7 +30,7 @@ TABLES_DIR = ROOT / "report" / "tables"
 SAMPLE_N = {"test": 100, "dev": 30}
 # "practice" shows fake results (scripts/make_fake_results.py) on the real test questions, for rehearsing the demo.
 RESULT_PREFIX = {"practice": "fake"}
-DATA_SPLIT = {"practice": "test"}  # §3: 100 test questions, 30 dev questions, seed 448
+DATA_SPLIT = {"practice": "test"}  # 100 test questions, 30 dev questions, seed 448
 SEED = 448
 STEP_DELAY = float(os.getenv("FINQA_DEMO_STEP_DELAY", "0.9"))  # seconds per agent step when replaying
 ICONS = {"extractor": "📊", "calculator": "🧮", "auditor": "🔍", "sandbox": "⚙️", "single": "🤖"}
@@ -40,7 +40,7 @@ NAMES = {"extractor": "Data Extractor", "calculator": "Quant", "auditor": "Audit
 
 # ------------------------------------------------------------------ data helpers (no Streamlit)
 def load_split_raw(split: str, data_dir: Path = DATA_DIR) -> list[Example]:
-    """Read data/<split>.json with the field mapping in PROJECT_PLAN §7.2."""
+    """Read data/<split>.json into Examples (same field mapping as finqa_agents.data)."""
     with open(data_dir / f"{split}.json") as f:
         raw = json.load(f)
     out = []
@@ -54,7 +54,7 @@ def load_split_raw(split: str, data_dir: Path = DATA_DIR) -> list[Example]:
 
 
 def sample_examples(examples: list[Example], n: int, seed: int = SEED) -> list[Example]:
-    """Use Alvin's data.sample when it exists; otherwise the same rule from §5.1."""
+    """Use finqa_agents.data.sample when it exists; otherwise the same rule (sort by id, seeded sample)."""
     try:
         from finqa_agents.data import sample
         return sample(examples, min(n, len(examples)), seed)

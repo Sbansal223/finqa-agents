@@ -1,4 +1,4 @@
-"""The orchestrator (PROJECT_PLAN §2.3): plain Python that decides which agent speaks next.
+"""The orchestrator: plain Python that decides which agent speaks next.
 
 cfg keys and defaults: max_rounds=2, use_extractor=True, use_code=True,
 worker_model=WORKER_MODEL, auditor_model=WORKER_MODEL (None means WORKER_MODEL).

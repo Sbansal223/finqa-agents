@@ -1,10 +1,10 @@
-"""Error analysis of team_full failures (PROJECT_PLAN §3 Table 4 and §7.4 task 6).
+"""Error analysis of team_full failures (Table 4).
 
 Step 1:  python scripts/error_analysis.py --prefix test
          -> report/tables/failures_for_labeling.md (40 random failures, seed 448)
 Step 2:  label each case (by hand, or with an LLM chat); save the labels as report/tables/error_analysis.csv
-         with columns id,category,one_line_reason. Optional: add a column hand_category for the 15 you
-         check by hand with Anurga.
+         with columns id,category,one_line_reason. Optional: add a column hand_category with a
+         second person's labels to measure agreement.
 Step 3:  run the same command again -> report/tables/table4_error_analysis.md/.csv (+ agreement rate)
 """
 import argparse

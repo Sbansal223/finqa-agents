@@ -1,4 +1,4 @@
-"""Every table and figure in PROJECT_PLAN §3, from results/<prefix>_*.jsonl.
+"""Every table and figure in the report, from results/<prefix>_*.jsonl.
 
     python scripts/analyze.py --prefix fake     # build against fake results
     python scripts/analyze.py --prefix test     # the real thing

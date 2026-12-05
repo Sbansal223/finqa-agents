@@ -8,7 +8,7 @@ from .llm import Usage, call_llm, parse_json
 from .schemas import Example, Prediction
 from .scoring import parse_answer
 
-# §5.2 answer conventions, appended to every prompt that produces an answer.
+# Answer conventions, appended to every prompt that produces an answer.
 CONVENTIONS = (
     "Answer conventions: if the question asks for a percentage or a percent change, give the "
     "percentage as a number (14.46 means 14.46%). For yes/no questions answer \"yes\" or \"no\". "
@@ -37,7 +37,7 @@ def ask_json(system: str, user: str, usage: Usage, model: str | None = None, **k
 
 
 def step(agent: str, round_: int, output, raw: str = "") -> dict:
-    """One trace entry in the §2.4 format."""
+    """One trace entry: agent, round, output and the raw reply."""
     return {"agent": agent, "round": round_, "output": output, "raw": (raw or "")[:4000]}
 
 

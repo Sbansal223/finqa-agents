@@ -1,4 +1,4 @@
-"""Fig 1: the FinTeam architecture (PROJECT_PLAN §2). Writes report/figures/fig1_architecture.png.
+"""Fig 1: the FinTeam architecture. Writes report/figures/fig1_architecture.png.
 
     python scripts/make_architecture_figure.py
 """
