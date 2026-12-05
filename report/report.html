@@ -2,426 +2,457 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>FinTeam: A Multi-Agent Financial Analyst</title>
+<title>FinTeam: A Multi-Agent Team for Numerical Questions about Earnings Reports</title>
 <style>
-  @page { size: Letter; margin: 0.8in 0.85in; }
-  body { font-family: "Charter", "Georgia", serif; font-size: 10.6pt; line-height: 1.42; color: #1a1a1a; }
-  h1 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 19pt; line-height: 1.2; margin: 0 0 6px; color: #12306b; }
-  h2 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 13.5pt; color: #12306b; margin: 20px 0 6px;
-       border-bottom: 1.5px solid #c9d3e6; padding-bottom: 3px; page-break-after: avoid; }
-  h3 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 11pt; margin: 14px 0 4px; page-break-after: avoid; }
-  p { margin: 5px 0 7px; text-align: justify; }
-  .meta { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; color: #333; margin-bottom: 12px; }
-  .abstract { background: #f3f6fb; border-left: 4px solid #1f4e9e; padding: 8px 12px; margin: 10px 0 6px; }
-  table { border-collapse: collapse; width: 100%; margin: 8px 0 4px; font-size: 9pt; page-break-inside: avoid;
-          font-family: "Helvetica Neue", Arial, sans-serif; }
-  th, td { border-bottom: 1px solid #d8dde6; padding: 3px 5px; text-align: left; vertical-align: top; }
-  th { background: #eef2f8; border-bottom: 1.5px solid #9aa9c4; }
-  td.n, th.n { text-align: right; white-space: nowrap; }
-  tr.ours td { background: #eaf1fb; font-weight: 600; }
-  .cap { font-size: 9pt; color: #444; margin: 2px 0 12px; text-align: left; }
-  figure { margin: 10px 0 12px; page-break-inside: avoid; text-align: center; }
-  figure img { max-width: 100%; }
-  figcaption { font-size: 9pt; color: #444; text-align: left; margin-top: 3px; }
-  code { font-family: "Menlo", monospace; font-size: 8.6pt; background: #f2f2f2; padding: 0 2px; }
-  pre { font-family: "Menlo", monospace; font-size: 8.2pt; background: #f6f7f9; border: 1px solid #e1e4ea;
-        padding: 7px 9px; white-space: pre-wrap; page-break-inside: avoid; line-height: 1.35; }
-  ul, ol { margin: 4px 0 8px; padding-left: 22px; }
-  li { margin: 2px 0; }
-  .key { background: #fff7ec; border-left: 4px solid #c55a11; padding: 6px 11px; margin: 8px 0; }
-  .lesson { margin: 7px 0; }
-  .small { font-size: 9pt; }
-  .pb { page-break-before: always; }
+  @page { size: Letter; margin: 1in 1in 0.9in; }
+  body { font-family: Calibri, Carlito, "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-size: 11pt;
+         line-height: 1.38; color: #111; }
+  h1.title { font-size: 21pt; font-weight: 700; margin: 0 0 10px; line-height: 1.15; }
+  .meta p { margin: 0 0 7px; }
+  h2 { font-size: 15.5pt; font-weight: 700; margin: 22px 0 8px; page-break-after: avoid; }
+  h3 { font-size: 12.5pt; font-weight: 700; margin: 15px 0 5px; page-break-after: avoid; }
+  p { margin: 0 0 9px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 14px; font-size: 10pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #c8c8c8; padding: 4px 7px; text-align: left; vertical-align: top; }
+  th { background: #f2f2f2; font-weight: 700; }
+  .img { text-align: center; margin: 8px 0 14px; page-break-inside: avoid; }
+  .img img { max-width: 100%; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 8.6pt; line-height: 1.35; white-space: pre-wrap;
+        page-break-inside: avoid; margin: 6px 0 14px; padding: 8px 10px; }
+  pre.term { background: #1e1e1e; color: #d4d4d4; }
+  pre.term .cmd { color: #dcdcaa; }
+  pre.plain { background: #f6f6f6; border: 1px solid #ddd; color: #111; }
+  ul, ol { margin: 2px 0 10px; padding-left: 26px; }
+  li { margin: 0 0 6px; }
+  .refs p { margin: 0 0 8px; }
 </style>
 </head>
 <body>
 
-<h1>FinTeam: A Multi-Agent Financial Analyst for Numerical Question Answering over Earnings Reports</h1>
+<h1 class="title">FinTeam: A Multi-Agent Team for Numerical Questions about Earnings Reports</h1>
 <div class="meta">
-CMPSC 448 Final Project · December 4, 2026<br>
-<b>Team leader:</b> Somay Bansal &nbsp;·&nbsp; <b>Members:</b> Alvin, Anurga, AP<br>
-Code: <code>github.com/Sbansal223/finqa-agents</code>
+<p>CMPSC 448 Final Project · December 4, 2026</p>
+<p><b>Team leader:</b> Somay Bansal · <b>Team members:</b> Alvin James, Aryan Patel, Anurag Palakurti</p>
+<p><b>GitHub Repo:</b> https://github.com/Sbansal223/finqa-agents</p>
 </div>
 
-<div class="abstract">
-<p><b>Abstract.</b> Answering numerical questions from earnings reports takes three skills: finding the right
-numbers in a mix of text and tables, choosing the right formula, and doing the arithmetic exactly. We built
-<b>FinTeam</b>, a team of three LLM agents modeled on an analyst team: a <b>Data Extractor</b> that finds and cites
-the numbers, a <b>Quant</b> that turns them into executable Python, and an <b>Auditor</b> that checks the work and
-sends it back to the responsible agent with specific issues. All agents run on a small, free, open model
-(Qwen 2.5 7B). On 100 FinQA test questions, the full team reached <b>47%</b> accuracy. Five single-agent
-baselines scored between 33% and <b>62%</b>; the best was self-consistency with 5 votes, at a similar cost to the
-team. So our hypothesis that the team would beat single agents was <b>not</b> supported. The collaboration itself
-did work: the Auditor raised the team's accuracy from 40% to 47% (8 answers fixed, 1 broken, p = 0.039). The team
-lost mostly to <b>failures in the hand-off between agents</b>. On 16 questions it produced no answer, mostly because
-the Quant returned its result in the wrong format, and 7 of those 16 contained the correct value. Our main lesson is
-that in a multi-agent system with small models, the interfaces between agents matter as much as the agents
+<h2>Overview</h2>
+<p>The goal of this project is to find out whether a team of specialized AI agents can answer numerical questions
+about company earnings reports better than a single AI agent. We built FinTeam, a team of three agents that works
+like a small group of financial analysts: a Data Extractor finds the numbers, a Quant writes a short Python program
+to do the calculation, and an Auditor checks the work and sends it back if something is wrong. All agents use the
+same small, free model (Qwen 2.5 7B). We compared the team with five single-agent baselines and three versions of
+the team with one part removed, on 100 questions from the FinQA test set. The team reached 47% accuracy, while the
+best single agent (self-consistency with 5 votes) reached 62%, so our main hypothesis was not supported. The Auditor
+did help, raising the team's accuracy from 40% to 47%. Most of the team's losses came from messages between agents
+being in the wrong format, which taught us that the connections between agents matter as much as the agents
 themselves.</p>
-</div>
 
-<h2>1. The problem and why we use multiple agents</h2>
+<h2>1. Problem Description and Why Multiple Agents</h2>
 
-<p><b>The task.</b> Analysts, auditors and investors constantly answer numerical questions from earnings reports, for
-example <i>"What is the net change in net revenue during 2015 for Entergy?"</i> The report has a table with a row
-"2014 net revenue: $5,735" and a row "2015 net revenue: $5,829" (in millions), surrounded by paragraphs with dozens
-of other numbers. The answer, 94, needs one subtraction, but only after the right two numbers have been found. Other
-questions need two or more operations, a percent change with the right base year, or a ratio in the right direction.
-Mistakes cost real money, and language models make three distinct kinds:</p>
+<h3>1.1 Problem definition</h3>
+<p>Financial analysts, auditors and investors regularly answer numerical questions from earnings reports, such as
+<i>"What is the net change in net revenue during 2015 for Entergy?"</i> The report has a table row "2014 net revenue:
+$5,735" and a row "2015 net revenue: $5,829" (in millions), surrounded by paragraphs with many other numbers. The
+answer, 94, needs only one subtraction, but only after the right two numbers have been found. Other questions need
+two or more operations, a percent change with the correct base year, or a ratio in the correct direction. Language
+models make three different kinds of mistakes on this task:</p>
 <ol>
-  <li><b>Extraction errors:</b> the wrong row or year, or missing that "-32 ( 32 )" is negative.</li>
-  <li><b>Formula errors:</b> "change" versus "percent change", the wrong base year, average versus total.</li>
-  <li><b>Arithmetic errors:</b> slips in multi-step calculations, or mixing up percents and fractions, or
-      millions and thousands.</li>
+  <li><b>Extraction errors:</b> taking the wrong row or year, or missing that a cell like "-32 ( 32 )" is negative.</li>
+  <li><b>Formula errors:</b> confusing "change" with "percent change", using the wrong base year, or averaging instead
+      of adding.</li>
+  <li><b>Arithmetic errors:</b> mistakes in multi-step calculations, or mixing up percents and fractions or millions
+      and thousands.</li>
 </ol>
+<p>Each data point is a triple of (report, question, gold answer). A system reads the report and the question and
+returns a number (or yes/no). The main score is execution accuracy: the share of questions where the answer matches
+the gold answer within 1%.</p>
 
-<p><b>Dataset.</b> We use FinQA (Chen et al., EMNLP 2021): 8,281 question–answer pairs over real S&amp;P 500
-earnings reports, written by finance experts. Every question comes with the gold answer and the gold calculation
-program (e.g. <code>subtract(5829, 5735)</code>). In the test split (1,147 questions), 57% of questions need one
-operation, 36% need two and 7% need three or more.</p>
+<h3>1.2 Data source</h3>
+<p>We used FinQA [1], a public dataset of 8,281 question–answer pairs written by finance experts over real S&amp;P 500
+earnings reports. Each question comes with its report text, a table, the gold answer and the gold calculation
+program (for example <code>subtract(5829, 5735)</code>). In the test split of 1,147 questions, 57% need one
+operation, 36% need two and 7% need three or more. One strength of FinQA is that the gold program shows exactly how
+many steps each question needs, which we used to compare accuracy by difficulty. The download code is in
+scripts/download_data.py.</p>
 
-<p><b>Why multiple agents.</b> The three error types call for different skills, so we split the work the way an
-analyst team does. The Extractor only finds numbers and cites where each one came from; it never computes. The Quant
-only computes, by writing Python, so the arithmetic itself is exact. The Auditor checks the facts against the report
-and the formula against the question. When it finds a concrete error, it names which teammate must redo their part
-and why. Our hypothesis was that <b>specialization plus independent review beats one agent doing everything</b>. To
-check that any gain comes from collaboration and not just from writing code or taking a second look, we compare
-against single-agent baselines that also write code (program-of-thought) and that also review their own work
-(self-refine), plus a self-consistency baseline that spends about as many model calls as the team.</p>
+<h3>1.3 Why a multi-agent design</h3>
+<p>The three error types need different skills, so we split the work the way an analyst team would. The Data
+Extractor only finds numbers and records where each one came from; it never calculates. The Quant only calculates,
+and it does so by writing Python, so the arithmetic itself is exact. The Auditor checks the numbers against the
+report and the formula against the question, and if it finds a specific error it says which teammate has to redo
+their part and why. Our hypothesis was that specialization plus an independent review would beat one agent doing
+everything. To make sure any improvement came from the collaboration itself, and not only from using code or from
+taking a second look, we included single-agent baselines that also write code and that also review their own work,
+plus one baseline that uses about as many model calls as the team.</p>
+<p>We used a small, free model for every agent and baseline. This adds a practical question: can a team of small
+local models do work that would otherwise need a large paid model?</p>
 
-<p>All systems use the same small open model, <b>Qwen 2.5 7B Instruct</b>, served by Ollama. This adds a
-practical question: can a team of small, free models do work that would otherwise need a large paid model?</p>
+<h3>1.4 Research questions</h3>
+<ul>
+  <li><b>RQ1:</b> Does the team answer more questions correctly than single-agent baselines?</li>
+  <li><b>RQ2:</b> Which part of the team matters most? (ablations)</li>
+  <li><b>RQ3:</b> How many review rounds are worth their extra cost?</li>
+  <li><b>RQ4:</b> When the Auditor asks for changes, how often does it fix a wrong answer, and how often does it
+      break a correct one?</li>
+</ul>
 
-<p><b>Research questions.</b> <b>RQ1:</b> Does the team beat single-agent baselines? <b>RQ2:</b> Which agent
-matters most (ablations)? <b>RQ3:</b> How many review rounds are worth their cost? <b>RQ4:</b> When the Auditor
-intervenes, how often does it fix a wrong answer and how often does it break a correct one?</p>
+<h2>2. Multi-Agent Design and Implementation</h2>
 
-<h2>2. System design and implementation</h2>
-
-<h3>2.1 Architecture</h3>
-<figure>
-  <img src="figures/fig1_architecture.png" style="width:100%">
-  <figcaption><b>Figure 1.</b> FinTeam's architecture. The Extractor's facts go to the Quant, whose code runs in a
-  sandbox. The Auditor sees everything and either approves the answer or sends specific issues back to the agent
-  responsible for the error.</figcaption>
-</figure>
+<h3>2.1 The agents</h3>
+<p>The diagram below shows how the agents are connected. The Extractor's facts go to the Quant, the Quant's code is
+run in a sandbox, and the Auditor sees everything and either approves the answer or sends specific issues back to
+the agent that made the mistake.</p>
+<div class="img"><img src="figures/fig1_architecture.png" style="width:100%"></div>
 
 <table>
-<tr><th>Agent</th><th>Role</th><th>Input</th><th>Output</th></tr>
-<tr><td><b>Data Extractor</b></td><td>Finds every number the question needs, with unit and source; never computes</td>
-<td>Question, full report; on revision also the Auditor's issues and its previous facts</td>
-<td><code>{"facts": [{name, value, unit, source}], "formula_hint", "answer_type"}</code></td></tr>
-<tr><td><b>Quant</b></td><td>Writes Python that computes the answer from the facts only</td>
-<td>Question, facts; on revision the Auditor's issues and its previous work; after a crash, the error</td>
-<td><code>{"reasoning", "code"}</code>; the code must set <code>answer</code></td></tr>
-<tr><td><b>Python sandbox</b></td><td>Runs the Quant's code (not an LLM)</td><td>Code</td>
-<td>The value of <code>answer</code>, or the error</td></tr>
-<tr><td><b>Auditor</b></td><td>Checks facts against the report and the formula against the question; approves
-unless it finds a concrete error</td><td>Question, full report, facts, code, reasoning, result</td>
-<td><code>{"verdict": APPROVE | REVISE, "target": extractor | calculator, "issues": [...]}</code></td></tr>
+<tr><th style="width:15%">Agent</th><th style="width:27%">Role</th><th style="width:28%">Input</th><th>Output</th></tr>
+<tr><td>Data Extractor</td><td>Finds every number the question needs, with its unit and source; never
+calculates</td><td>Question and full report; on revision also the Auditor's issues and its previous facts</td>
+<td>JSON: list of facts (name, value, unit, source), a formula hint and the answer type</td></tr>
+<tr><td>Quant</td><td>Writes Python that computes the answer from the facts only</td><td>Question and facts; on
+revision the Auditor's issues and its previous work; after a crash, the error</td><td>JSON: a short reasoning and
+the code, which must set a variable named <code>answer</code></td></tr>
+<tr><td>Python sandbox</td><td>Runs the Quant's code (not an AI model)</td><td>Code</td><td>The value of
+<code>answer</code>, or the error message</td></tr>
+<tr><td>Auditor</td><td>Checks the facts against the report and the formula against the question</td><td>Question,
+full report, facts, code, reasoning and result</td><td>JSON: verdict (APPROVE or REVISE), target (Extractor or
+Quant) and a list of issues</td></tr>
 </table>
-<div class="cap"><b>Table A.</b> The agents. All three LLM agents use Qwen 2.5 7B Instruct. The final prompts are in
-Appendix A.</div>
 
-<h3>2.2 Communication and coordination</h3>
-<p>The agents never chat freely. They exchange <b>structured JSON messages</b> on a shared blackboard (a Python
-dictionary holding the question, the report, the latest facts, code, result and the Auditor's issues). A plain
-Python <b>orchestrator</b>, not an LLM, decides who acts next. This keeps every run cheap and reproducible: at
-temperature 0, the same question always produces the same conversation, and the orchestrator makes no model calls.</p>
-
-<pre>run_team(question, report, max_rounds = 2):
-  facts  = Extractor(question, report)
-  result = Quant(question, facts) → sandbox            # one retry, with the error, if the code crashes
-  for round r = 1 .. max_rounds:
-      verdict = Auditor(question, report, facts, result)
-      if verdict == APPROVE: break
-      if verdict.target == "extractor": facts = Extractor(..., verdict.issues, previous facts)
-      result = Quant(question, facts, verdict.issues, previous work) → sandbox
-  return result.answer, the answer after every round, the full trace, calls, tokens, time</pre>
+<h3>2.2 How the agents communicate</h3>
+<p>The agents do not chat freely. They exchange structured JSON messages through a shared "blackboard", which is a
+Python dictionary holding the question, the report, the latest facts, code, result and the Auditor's issues. A
+plain Python orchestrator decides which agent acts next. Because the orchestrator is ordinary code and not an AI
+model, it adds no cost, and with temperature 0 the same question always produces the same conversation. The
+orchestrator works as follows:</p>
+<pre class="plain">facts  = Extractor(question, report)
+result = Quant(question, facts) → sandbox     # one retry if the code crashes
+for round = 1, 2:
+    verdict = Auditor(question, report, facts, result)
+    if verdict is APPROVE: stop
+    if verdict.target is Extractor:
+        facts = Extractor(..., the Auditor's issues, previous facts)
+    result = Quant(question, facts, the Auditor's issues, previous work) → sandbox
+return final answer, answer after every round, full trace, calls, tokens, time</pre>
 
 <h3>2.3 Resolving disagreements</h3>
-<p>When the Auditor disagrees, it must name a <b>target</b>: the Extractor if a number is wrong, or the Quant if
-the formula or arithmetic is wrong. It must also list <b>specific issues</b>, each saying how to fix it. Only the
-targeted agent redoes its work, with the issues added to its prompt. If the Extractor redoes the facts, the Quant
-then recomputes from the new facts. The loop ends when the Auditor approves, or after two revision rounds; then the
-latest answer is submitted. The Auditor's instruction to <i>"approve unless you find a concrete, specific error; do
-not ask for changes in style"</i> is deliberate. It keeps the Auditor from "fixing" correct answers into wrong ones,
-which we measure directly (RQ4).</p>
+<p>When the Auditor disagrees, it has to name a target: the Extractor if a number is wrong, or the Quant if the
+formula or arithmetic is wrong. It also has to list specific issues and say how to fix each one. Only the targeted
+agent redoes its work, with the issues added to its prompt, and if the Extractor changes the facts the Quant
+recalculates from them. The loop ends when the Auditor approves or after two revision rounds, and then the latest
+answer is used. The Auditor's prompt tells it to <i>"approve unless you find a concrete, specific error; do not ask
+for changes in style."</i> We added this rule so the Auditor would not change correct answers into wrong ones, and
+we measured how often that happened (RQ4).</p>
 
-<h3>2.4 Implementation details</h3>
+<h3>2.4 Making the collaboration efficient</h3>
+<p>Several design choices kept the team's cost close to that of the single-agent baselines:</p>
 <ul>
-  <li><b>Model and serving.</b> Qwen 2.5 7B Instruct (4-bit quantized) served by Ollama, temperature 0 (except
-      self-consistency sampling) and an 8,192-token context; our longest prompt is about 3,000 tokens. The final runs
-      ran on a Google Colab T4 GPU with 4 questions in parallel; all 8 systems × 100 questions took about 1.5 hours.</li>
-  <li><b>One entry point for every model call.</b> All agents and baselines call one function, <code>call_llm</code>,
-      which counts calls and input/output tokens per question, so cost comparisons are fair. The same function can
-      switch to the Claude API with one setting.</li>
-  <li><b>Identical input.</b> Every system sees the report through the same function, which lays out the text before
-      the table, the table (pipe-separated) and the text after.</li>
-  <li><b>JSON handling.</b> Ollama's JSON mode forces syntactically valid JSON. If a reply still can't be parsed, the
-      agent is asked once more ("Return valid JSON only."); if that fails, the error is recorded.</li>
-  <li><b>Sandbox.</b> Model-written code runs in a separate Python process with a 10-second timeout and must assign
-      <code>answer</code>.</li>
-  <li><b>Robustness and reproducibility.</b> A failure on one question is recorded in that question's result and
-      the run moves on; runs are resumable. Every result line stores the full trace of agent messages, and an
-      answer after every round. We wrote 42 automated tests, using a fake model so the pipeline could be tested
-      without a GPU.</li>
-  <li><b>Demo.</b> A Streamlit web app shows each agent's message step by step with a plain-English explanation,
-      either live on the local model or by replaying a recorded run.</li>
+  <li>The Auditor stops the loop as soon as it approves, so easy questions use only three model calls.</li>
+  <li>Only the agent that made the mistake reruns, instead of the whole team.</li>
+  <li>The number of revision rounds is capped at two.</li>
+  <li>The orchestrator makes no model calls, and messages are short JSON objects instead of long conversations.</li>
+  <li>The answer after every round is saved, so we could measure "no review" and "one round" versions of the team
+      from the same runs without paying for extra runs.</li>
 </ul>
+
+<h3>2.5 Implementation details</h3>
+<ul>
+  <li><b>Model and serving.</b> All agents and baselines use Qwen 2.5 7B Instruct [6] (4-bit quantized), served by
+      Ollama [7] at temperature 0, except the self-consistency samples. Ollama's default temperature is 0.8, so we
+      set it to 0 to make runs repeatable. Our longest prompt is about 3,000 tokens, well under the 8,192-token
+      context we used.</li>
+  <li><b>One function for every model call.</b> Every agent and baseline calls the same function, call_llm, which
+      counts model calls and input and output tokens for each question, so cost comparisons are fair. The same
+      function can switch to the Claude API with one setting.</li>
+  <li><b>Same input for every system.</b> Every system sees the report through the same function, which lists the
+      text before the table, the table and the text after it.</li>
+  <li><b>JSON handling.</b> Ollama's JSON mode forces valid JSON syntax. If a reply still cannot be read, the agent
+      is asked once more ("Return valid JSON only."), and if that fails the error is recorded.</li>
+  <li><b>Sandbox.</b> The Quant's code runs in a separate Python process with a 10-second time limit.</li>
+  <li><b>Never crashing a run.</b> If something fails on one question, the error is saved with that question and the
+      run moves on. Runs can be resumed, and every result line stores the full trace of agent messages.</li>
+  <li><b>Hardware.</b> The final experiments ran on a free Google Colab T4 GPU, with four questions in parallel. All
+      8 systems on 100 questions took about 1.5 hours.</li>
+</ul>
+
+<h3>2.6 Implementation notes</h3>
+<ul>
+  <li><b>Laptops were too slow.</b> Running the 7B model on our laptops took about 10–30 seconds per call, which was
+      too slow for over 800 system runs. We wrote a Colab notebook that installs Ollama on a free GPU, runs every
+      system and downloads the results, so any team member could run the experiments.</li>
+  <li><b>Testing without a model.</b> We wrote 42 automated tests using a fake model that returns fixed replies.
+      This let us build and check the whole pipeline (agents, revision loop, sandbox retry, scoring and the demo)
+      before the GPU runs. As we discuss in Section 5, the fake model also hid one important problem.</li>
+  <li><b>A code clean-up bug.</b> Our first version of the function that removes Markdown code fences from the
+      Quant's code broke code that was indented. A test caught this, and we fixed it by removing the indentation of
+      the whole block.</li>
+</ul>
+
+<h3>2.7 Demo application</h3>
+<p>For the recitation demo we built a web app in Streamlit. It explains what FinTeam does, lets the user pick an
+earnings report and a question, and then shows each agent's message one at a time with a plain-English explanation
+of what it means. It can run the agents live on the local model or replay a recorded run from our experiments. The
+home page is shown below, and a full run is shown in Section 4.3.</p>
+<div class="img"><img src="figures/fig0_demo_home.png" style="width:72%; border:1px solid #ddd"></div>
 
 <h2>3. Evaluation</h2>
 
-<h3>3.1 Setup</h3>
-<p><b>Sample.</b> Every system answers the same fixed random sample of <b>100 questions from the FinQA test
-split</b> (seed 448). We used a sample because the 7B model takes about 10–40 seconds per question.
-<b>Metric.</b> <i>Execution accuracy</i>: the answer must match the gold answer within 1% relative tolerance. FinQA
-stores percentages as fractions, so 14.46, "14.46%" and 0.1446 all count; yes/no answers must match exactly. A
-question with no answer (a crash) counts as wrong. We also report LLM calls, tokens and seconds per question; 95%
-bootstrap confidence intervals (1,000 resamples); and McNemar's exact test, which compares two systems on the same
-questions.</p>
+<h3>3.1 Sample and metric</h3>
+<p>Every system answered the same fixed random sample of 100 questions from the FinQA test split (seed 448). We used
+a sample instead of the full test set because the 7B model takes about 10–40 seconds per question. The main metric
+is execution accuracy: the answer has to match the gold answer within 1% relative tolerance. FinQA stores
+percentages as fractions (14.46% is stored as 0.1446), so 14.46, "14.46%" and 0.1446 all count as correct, and yes/no
+answers must match exactly. A question with no answer counts as wrong. We also report model calls, tokens and
+seconds per question. Because 100 questions is a small sample, we give 95% bootstrap confidence intervals (1,000
+resamples) and use McNemar's exact test, which compares two systems on the same questions.</p>
 
+<h3>3.2 Baselines and ablations</h3>
+<p>Each baseline answers a specific question about where an improvement could come from.</p>
 <table>
-<tr><th>System</th><th>What it is</th><th>Why it's here</th></tr>
-<tr><td>Direct</td><td>One call; answer directly</td><td>Weakest baseline</td></tr>
-<tr><td>CoT</td><td>One call; reason step by step, then answer</td><td>Standard baseline</td></tr>
-<tr><td>PoT</td><td>One agent writes Python from the full report; the sandbox runs it</td><td>Is the gain just from code?</td></tr>
-<tr><td>Self-consistency (5)</td><td>5 CoT samples at temperature 1.0, majority vote</td><td>Cost-matched: about as many calls as the team</td></tr>
-<tr><td>Self-refine</td><td>PoT, then the same agent reviews and fixes its own code (≤ 2 rounds)</td><td>Is the gain just from a second look?</td></tr>
-<tr class="ours"><td>Team (full)</td><td>Extractor + Quant + Auditor, ≤ 2 review rounds</td><td>Our system</td></tr>
+<tr><th style="width:22%">System</th><th style="width:45%">What it is</th><th>Why we included it</th></tr>
+<tr><td>Direct</td><td>One call; the model answers directly</td><td>Weakest baseline</td></tr>
+<tr><td>Chain-of-thought (CoT) [3]</td><td>One call; reason step by step, then answer</td><td>Standard baseline</td></tr>
+<tr><td>Program-of-thought (PoT) [2]</td><td>One agent writes Python from the full report, and the sandbox runs it</td><td>Is any gain just from using code?</td></tr>
+<tr><td>Self-consistency (5) [4]</td><td>5 CoT answers at temperature 1.0, then a majority vote</td><td>Uses about as many calls as the team</td></tr>
+<tr><td>Self-refine [5]</td><td>PoT, then the same agent reviews and fixes its own code (up to 2 rounds)</td><td>Is any gain just from a second look?</td></tr>
+<tr><td><b>Team (full)</b></td><td><b>Extractor + Quant + Auditor, up to 2 review rounds</b></td><td><b>Our system</b></td></tr>
 <tr><td>Team − Auditor</td><td>The team's answer before any review</td><td>Value of the Auditor</td></tr>
-<tr><td>Team, 1 round</td><td>At most one review round</td><td>Rounds vs cost</td></tr>
+<tr><td>Team, 1 round</td><td>At most one review round</td><td>Value of a second round</td></tr>
 <tr><td>Team − Extractor</td><td>The Quant reads the full report itself</td><td>Value of the Extractor</td></tr>
-<tr><td>Team − code</td><td>The Quant does the arithmetic in words</td><td>Value of code execution</td></tr>
+<tr><td>Team − code</td><td>The Quant does the arithmetic in words instead of code</td><td>Value of running code</td></tr>
 </table>
-<div class="cap"><b>Table B.</b> Systems compared. "Team − Auditor" and "Team, 1 round" are read from the full
-team's own runs: because the loop is deterministic, the answer the team held after round <i>k</i> is exactly what a
-team limited to <i>k</i> rounds would answer, so these cost no extra runs.</div>
+<p>"Team − Auditor" and "Team, 1 round" were not run separately. Since the loop is deterministic, the answer the
+team had after round <i>k</i> is exactly what a team limited to <i>k</i> rounds would have answered.</p>
 
-<h3>3.2 Main results (RQ1)</h3>
+<h3>3.3 RQ1: Does the team beat single agents?</h3>
+<p>This table gives the results on the 100 test questions. "No answer" counts questions where the system crashed or
+did not give a final answer. The p-value compares each system with the full team on the same questions.</p>
 <table>
-<tr><th>System</th><th class="n">Accuracy [95% CI]</th><th class="n">No answer</th><th class="n">Calls / q</th><th class="n">Tokens / q</th><th class="n">Seconds / q</th><th class="n">p vs team</th></tr>
-<tr><td>Direct</td><td class="n">33% [24, 42]</td><td class="n">1</td><td class="n">1.0</td><td class="n">1,112</td><td class="n">3.9</td><td class="n">0.038</td></tr>
-<tr><td>CoT</td><td class="n">46% [36, 56]</td><td class="n">20</td><td class="n">1.0</td><td class="n">1,247</td><td class="n">10.8</td><td class="n">1.000</td></tr>
-<tr><td>PoT</td><td class="n">55% [45, 64]</td><td class="n">8</td><td class="n">1.2</td><td class="n">1,495</td><td class="n">11.2</td><td class="n">0.243</td></tr>
-<tr><td><b>Self-consistency (5)</b></td><td class="n"><b>62% [53, 71]</b></td><td class="n">2</td><td class="n">5.0</td><td class="n">6,245</td><td class="n">42.8</td><td class="n">0.024</td></tr>
-<tr><td>Self-refine</td><td class="n">57% [48, 67]</td><td class="n">9</td><td class="n">2.4</td><td class="n">3,357</td><td class="n">16.3</td><td class="n">0.154</td></tr>
-<tr class="ours"><td>Team (full)</td><td class="n">47% [37, 56]</td><td class="n">16</td><td class="n">4.5</td><td class="n">4,729</td><td class="n">37.6</td><td class="n">—</td></tr>
+<tr><th>System</th><th>Accuracy (95% CI)</th><th>No answer</th><th>Calls / question</th><th>Tokens / question</th><th>Seconds / question</th><th>p vs team</th></tr>
+<tr><td>Direct</td><td>33.0 (24.0–42.0)</td><td>1</td><td>1.0</td><td>1,112</td><td>3.9</td><td>0.038</td></tr>
+<tr><td>CoT</td><td>46.0 (36.0–56.0)</td><td>20</td><td>1.0</td><td>1,247</td><td>10.8</td><td>1.000</td></tr>
+<tr><td>PoT</td><td>55.0 (45.0–64.0)</td><td>8</td><td>1.2</td><td>1,495</td><td>11.2</td><td>0.243</td></tr>
+<tr><td><b>Self-consistency (5)</b></td><td><b>62.0 (53.0–71.0)</b></td><td>2</td><td>5.0</td><td>6,245</td><td>42.8</td><td>0.024</td></tr>
+<tr><td>Self-refine</td><td>57.0 (48.0–67.0)</td><td>9</td><td>2.4</td><td>3,357</td><td>16.3</td><td>0.154</td></tr>
+<tr><td><b>Team (full)</b></td><td><b>47.0 (37.0–56.0)</b></td><td>16</td><td>4.5</td><td>4,729</td><td>37.6</td><td>n/a</td></tr>
 </table>
-<div class="cap"><b>Table 1.</b> Main results on 100 FinQA test questions (Qwen 2.5 7B for all systems). "No
-answer": questions where the system crashed or produced no answer (counted as wrong). p: exact McNemar test against
-the full team on the same questions.</div>
+<div class="img"><img src="figures/fig2_accuracy.png" style="width:74%"></div>
+<p>No, the team did not beat the stronger single agents. Four results were especially important.</p>
+<ol>
+  <li><b>The team beat the weakest baseline only.</b> It scored 47.0%, which was clearly better than answering
+      directly (33.0%, p = 0.038) and about the same as chain-of-thought (46.0%).</li>
+  <li><b>Self-consistency was the best system.</b> It reached 62.0% and was significantly better than the team
+      (p = 0.024). It used a similar budget: 5 calls and about 6,200 tokens per question, compared with the team's
+      4.5 calls and 4,700 tokens. Simple voting with no roles at all did better than our team.</li>
+  <li><b>The code baselines were also ahead.</b> PoT (55.0%) and self-refine (57.0%) scored higher than the team,
+      but with only 100 questions these differences were not statistically significant.</li>
+  <li><b>The team often gave no answer.</b> The team had no answer on 16 questions, the most of any system that
+      writes code. On the 84 questions where it did answer, it was correct 56% of the time, which is close to PoT's
+      60% on the questions PoT answered. Section 4.3 explains where these 16 failures came from.</li>
+</ol>
+<p>The following output from our analysis script (scripts/analyze.py) summarizes the main numbers.</p>
+<pre class="term"><span class="cmd">$ python scripts/analyze.py --prefix test</span>
+systems: single_direct, single_cot, single_pot, single_sc5, single_selfrefine, team_full, team_no_auditor*, team_r1*, team_no_extractor, team_no_code
+- Team (full) reaches 47.0% accuracy (95% CI 37.0%–56.0%, n=100), using 4.5 LLM calls and 4,729 tokens per question.
+- Best single agent: Self-consistency (5) at 62.0%; the team is -15.0 points vs it (McNemar p = 0.024).
+- Team − Extractor: 59.0% (+12.0 points vs full team).
+- Team − code: 56.0% (+9.0 points vs full team).
+- Accuracy by Auditor rounds: 0 → 40.0%, 1 → 45.0%, 2 → 47.0%.
+- The Auditor asked for a revision on 41.0% of questions; it fixed 8 wrong answers and broke 1 correct ones (net +7).
+- Team (full) by reasoning steps: 1 steps 47.2% (n=53), 2 steps 47.4% (n=38), 3+ steps 44.4% (n=9).</pre>
 
-<figure>
-  <img src="figures/fig2_accuracy.png" style="width:72%">
-  <figcaption><b>Figure 2.</b> Accuracy of every main system, with 95% bootstrap confidence intervals.</figcaption>
-</figure>
-
-<p><b>The team did not beat the strong single-agent baselines.</b> It reached 47%. It was clearly better than
-answering directly (33%, p = 0.038) and tied with chain-of-thought (46%). It was lower than the two code-based
-baselines, PoT (55%) and self-refine (57%), though those differences are not statistically significant on 100
-questions. It was significantly lower than <b>self-consistency</b> (62%, p = 0.024), which used a similar budget:
-5 calls and 6.2k tokens per question, against the team's 4.5 calls and 4.7k tokens.</p>
-
-<div class="key"><b>Why the team lost: 16 questions with no answer.</b> The team produced no answer on 16 of 100 questions,
-the most of any system that writes code (Table 4, Figure 6). In 10 of them, the Quant wrote its result as a JSON-style dictionary,
-like <code>{'answer': 35.38}</code>, instead of Python code like <code>answer = 35.38</code>, so the sandbox found no
-<code>answer</code> variable. <b>In 7 of those 10, the value inside was correct.</b> With a one-line fix that
-reads that value, the team would have scored 54% instead of 47%. On the 84 questions where the team did produce an
-answer, its accuracy was 56%, close to PoT's 60% on the questions PoT answered.</div>
-
-<h3>3.3 Ablations: which agent matters (RQ2)</h3>
+<h3>3.4 RQ2: Which part of the team matters?</h3>
 <table>
-<tr><th>System</th><th class="n">Accuracy</th><th class="n">Δ vs team</th><th class="n">No answer</th><th class="n">Calls / q</th><th class="n">Tokens / q</th><th class="n">p vs team</th></tr>
-<tr class="ours"><td>Team (full)</td><td class="n">47%</td><td class="n">—</td><td class="n">16</td><td class="n">4.5</td><td class="n">4,729</td><td class="n">—</td></tr>
-<tr><td>Team − Auditor</td><td class="n">40%</td><td class="n">−7 pts</td><td class="n">16</td><td class="n">2.3</td><td class="n">1,999</td><td class="n">0.039</td></tr>
-<tr><td>Team, 1 round</td><td class="n">45%</td><td class="n">−2 pts</td><td class="n">16</td><td class="n">3.8</td><td class="n">3,822</td><td class="n">0.688</td></tr>
-<tr><td>Team − Extractor</td><td class="n">59%</td><td class="n">+12 pts</td><td class="n">4</td><td class="n">4.4</td><td class="n">6,394</td><td class="n">0.088</td></tr>
-<tr><td>Team − code</td><td class="n">56%</td><td class="n">+9 pts</td><td class="n">0</td><td class="n">4.0</td><td class="n">4,464</td><td class="n">0.093</td></tr>
+<tr><th>System</th><th>Accuracy</th><th>Change vs team</th><th>No answer</th><th>Calls / question</th><th>Tokens / question</th><th>p vs team</th></tr>
+<tr><td><b>Team (full)</b></td><td><b>47.0</b></td><td>n/a</td><td>16</td><td>4.5</td><td>4,729</td><td>n/a</td></tr>
+<tr><td>Team − Auditor</td><td>40.0</td><td>−7.0</td><td>16</td><td>2.3</td><td>1,999</td><td>0.039</td></tr>
+<tr><td>Team, 1 round</td><td>45.0</td><td>−2.0</td><td>16</td><td>3.8</td><td>3,822</td><td>0.688</td></tr>
+<tr><td>Team − Extractor</td><td>59.0</td><td>+12.0</td><td>4</td><td>4.4</td><td>6,394</td><td>0.088</td></tr>
+<tr><td>Team − code</td><td>56.0</td><td>+9.0</td><td>0</td><td>4.0</td><td>4,464</td><td>0.093</td></tr>
 </table>
-<div class="cap"><b>Table 2.</b> Ablations. Δ: accuracy difference from the full team, in percentage points.</div>
+<p><b>(i) The Auditor.</b> Removing the Auditor lowered accuracy by 7.0 points (p = 0.039). It was the only part of
+the team with a clear, statistically significant benefit.</p>
+<p><b>(ii) The Extractor.</b> Surprisingly, removing the Extractor raised accuracy by 12.0 points, although this was
+not significant (p = 0.088). Most of the difference came from fewer crashes. On the 84 questions where the full team
+did give an answer, the full team got 47 right and the team without the Extractor got 45 right, so the Extractor's
+facts did not make the answers worse. They seem to have made the Quant more likely to reply in the wrong format. We
+suspect this is because the Quant's input was itself a JSON object of facts and the small model copied that format,
+but we did not test this in a separate experiment.</p>
+<p><b>(iii) Running code.</b> Removing code also raised accuracy, by 9.0 points (not significant), and this version
+never crashed. Code gives exact arithmetic, and the baselines show it can help (PoT 55.0% vs CoT 46.0%), but in our
+team the format errors around the code cost more than the arithmetic saved.</p>
 
+<h2>4. In-Depth Analyses</h2>
+
+<h3>4.1 RQ3: How many review rounds are worth it?</h3>
+<p>The chart below shows the team's accuracy and tokens per question with 0, 1 and 2 review rounds. Accuracy rose
+from 40.0% with no review to 45.0% with one round and 47.0% with two, while tokens per question rose from about
+2,000 to 3,800 to 4,700. The first round added 5 points for about 1,800 tokens, and the second added only 2 points
+for about 900 more. On 57 of the 100 questions the Auditor approved on its first look, so the loop stopped early, and
+only 30 questions used both revision rounds.</p>
+<div class="img"><img src="figures/fig5_rounds.png" style="width:56%"></div>
+<p>The next chart compares every system's accuracy with its cost in tokens (left) and seconds (right). Orange
+markers are single-agent baselines and blue markers are versions of the team. In our setup, the single-agent code
+baselines gave more accuracy per token than the team, and self-consistency was the most accurate but also the most
+expensive.</p>
+<div class="img"><img src="figures/fig3_cost_vs_accuracy.png" style="width:92%"></div>
+
+<h3>4.2 RQ4: Does the Auditor fix more answers than it breaks?</h3>
+<p>We compared the team's answer before the first review with its final answer.</p>
+<table>
+<tr><th>Questions where the Auditor asked for a revision</th><th>Fixed (wrong → right)</th><th>Broke (right → wrong)</th><th>No effect</th><th>Net</th></tr>
+<tr><td>41 of 100</td><td>8</td><td>1</td><td>91</td><td>+7</td></tr>
+</table>
+<p>The Auditor asked for a revision on 41 questions, fixed 8 wrong answers and broke only 1 correct answer, so the
+"approve unless you find a concrete error" rule worked as intended. One result surprised us. Across 71 revision
+requests, the Auditor always sent the work back to the Quant and never to the Extractor, even when the real mistake
+was a wrong number. Instead, it wrote the correct numbers into its issues, and the Quant used them. The example
+below shows this on a real question: <i>"What percentage of total obligations are operating lease obligations?"</i>
+(gold answer 88.93%).</p>
+<pre class="plain"><b>Data Extractor:</b> Operating lease obligations total = 5419 (thousands)
+                Total obligations = 5419 (thousands)
+                (wrong: both numbers were taken from the same table cell)
+<b>Quant:</b>          answer = (operating_lease义务 / total义务) * 100
+                (the Chinese characters are the model's own variable names)
+<b>Sandbox:</b>        answer = 100.0
+<b>Auditor:</b>        REVISE, sent to the Quant: "The operating lease obligations total is
+                $4819,000, and the total obligations are $5419,000. The correct
+                calculation should be (4819 / 5419) * 100, which results in
+                approximately 88.91%."
+<b>Quant:</b>          answer = (4819 / 5419) * 100
+<b>Sandbox:</b>        answer = 88.928
+<b>Auditor:</b>        APPROVE
+<b>Final answer:</b>   88.93% (correct)</pre>
+<p>The Auditor caught an answer of 100% that was clearly unreasonable and found the right number in the table. But
+the mistake was made by the Extractor, so in a strict sense the Auditor sent it to the wrong agent. The fix still
+worked, but the Extractor never had a chance to correct itself.</p>
+
+<h3>4.3 Why did the team lose? Error analysis</h3>
+<p>We grouped every failed question of each system into types, using the error message and by comparing the answer
+with the gold answer. The table below shows the counts (Direct is left out: it had 1 question with no answer and 58
+wrong numbers or formulas).</p>
+<table>
+<tr><th style="width:30%">Failure type</th><th>CoT</th><th>Self-cons. (5)</th><th>PoT</th><th>Self-refine</th><th>Team − code</th><th>Team − Extractor</th><th>Team (full)</th></tr>
+<tr><td>No answer: result written as a dictionary, so <code>answer</code> was never set</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td><b>10</b></td></tr>
+<tr><td>No answer: invalid Python (e.g. a variable named <code>2014_balance</code>)</td><td>0</td><td>0</td><td>8</td><td>8</td><td>0</td><td>3</td><td>4</td></tr>
+<tr><td>No answer: model call timed out</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td></tr>
+<tr><td>No answer: reply had no answer field</td><td>20</td><td>2</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><td>Wrong: wrong number or formula</td><td>30</td><td>27</td><td>33</td><td>30</td><td>37</td><td>30</td><td>32</td></tr>
+<tr><td>Wrong: sign error</td><td>0</td><td>1</td><td>1</td><td>3</td><td>4</td><td>5</td><td>3</td></tr>
+<tr><td>Wrong: within 5% of the answer but outside the 1% tolerance</td><td>2</td><td>4</td><td>2</td><td>1</td><td>2</td><td>1</td><td>2</td></tr>
+<tr><td>Wrong: off by a factor of 100, or other</td><td>2</td><td>4</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><th>Total failures (out of 100)</th><th>54</th><th>38</th><th>45</th><th>43</th><th>44</th><th>41</th><th>53</th></tr>
+<tr><td>Accuracy on the questions it answered</td><td>58% (80)</td><td>63% (98)</td><td>60% (92)</td><td>63% (91)</td><td>56% (100)</td><td>62% (96)</td><td>56% (84)</td></tr>
+</table>
+<div class="img"><img src="figures/fig6_failures.png" style="width:74%"></div>
+<p>Two patterns stand out. First, in every system the biggest group is the same: a wrong number or wrong formula,
+between 27 and 37 questions out of 100. This seems to be the limit of what the 7B model can read and understand,
+and neither the team nor the baselines removed it. Second, most of the differences between systems come from the
+"no answer" rows, which are formatting and engineering failures and not reasoning failures.</p>
+<p>The team's largest problem was that in 10 questions the Quant wrote its result as a dictionary, such as
+<code>{'answer': 35.38}</code>, instead of Python code like <code>answer = 35.38</code>, so the sandbox found no
+answer. <b>In 7 of those 10 the value inside was correct.</b> If the sandbox had simply read that value, the team
+would have scored 54% instead of 47%. The screenshot below from our demo app shows this problem on a real question
+from our results. The Quant's first reply is a dictionary, the sandbox reports the error, and on its one retry the
+Quant writes proper code and gets the correct answer (13.62%). The question asked for the percentage
+change in the carrying value of an investment from 2016 to 2017 (gold answer 13.62%). In the 10 failed cases, the retry made the same
+mistake again.</p>
+<div class="img"><img src="figures/fig7_demo_run.png" style="width:78%; border:1px solid #ddd"></div>
+<p>We also compared accuracy by the number of calculation steps in the gold program. The team stayed at about 44–47%
+for one, two and three or more steps, while the code baselines did relatively better on two-step questions. The
+team's crashes were spread evenly across difficulty levels.</p>
+<div class="img"><img src="figures/fig4_accuracy_by_steps.png" style="width:68%"></div>
+
+<h3>4.4 Limitations</h3>
 <ul>
-  <li><b>The Auditor is the one component with a clear, significant benefit:</b> removing it costs 7 points
-      (p = 0.039).</li>
-  <li><b>Removing the Extractor <i>raised</i> accuracy by 12 points</b> (not significant, p = 0.088). The extra
-      accuracy comes almost entirely from fewer crashes: on the 84 questions where the full team produced an
-      answer, the full team got 47 right and the team without the Extractor got 45. The Extractor's facts did not
-      make answers worse; they made the Quant more likely to break the output format. Our best explanation is that
-      when the Quant's input is a JSON object of facts, the 7B model copies that format into its code.</li>
-  <li><b>Removing code execution also raised accuracy</b> (+9 points, not significant), again with zero crashes.
-      Code gives exact arithmetic, but in our setup the format errors around the code cost more than the arithmetic
-      saved. The baselines show code can help: PoT (55%) beats CoT (46%).</li>
+  <li>We used 100 test questions, so the confidence intervals are about ±10 points and differences of a few points
+      between systems are not meaningful.</li>
+  <li>All results use one model, Qwen 2.5 7B. Larger models break formats less often, so the team might compare
+      better with them. We planned an experiment with a stronger Auditor (Qwen 2.5 14B) but did not have time to
+      run it.</li>
+  <li>The prompts are our first designs, checked with short test runs, and were not tuned on development data.</li>
+  <li>The failure types in Section 4.3 were assigned automatically from error messages and answer values, not by
+      hand, so wrong numbers and wrong formulas are not separated.</li>
+  <li>The 1% tolerance and the automatic percent/fraction conversion can occasionally accept a wrong answer or reject
+      a correctly rounded one.</li>
 </ul>
 
-<h3>3.4 Optimization: review rounds and cost (RQ3)</h3>
-<figure><img src="figures/fig5_rounds.png" style="width:52%">
-  <figcaption><b>Figure 5.</b> Team accuracy (blue) and tokens per question (orange) by the maximum number of
-  Auditor rounds.</figcaption></figure>
-<p>Each review round adds accuracy with diminishing returns: 40% with no review, 45% with one round and 47% with
-two. Tokens grow from 2.0k to 3.8k to 4.7k per question. The first round buys 5 points for 1.8k tokens; the second
-buys 2 points for 0.9k tokens. Our cost controls kept the team affordable: on 57 of 100 questions the Auditor
-approved on the first look, so the loop stopped early. Only 30 questions used both revision rounds. Even so,
-Figure 3 shows that the single-agent code baselines give more accuracy per token than the team in this setup.</p>
-<figure><img src="figures/fig3_cost_vs_accuracy.png" style="width:88%">
-  <figcaption><b>Figure 3.</b> Accuracy against cost: tokens (left) and seconds (right) per question. Orange
-  squares: single-agent baselines; blue: team variants.</figcaption></figure>
-
-<h3>3.5 The Auditor's effectiveness (RQ4)</h3>
-<table>
-<tr><th class="n">Asked for revision</th><th class="n">Fixed (wrong → right)</th><th class="n">Broke (right → wrong)</th><th class="n">No effect</th><th class="n">Net</th></tr>
-<tr><td class="n">41 of 100 questions</td><td class="n">8</td><td class="n">1</td><td class="n">91</td><td class="n">+7</td></tr>
-</table>
-<div class="cap"><b>Table 3.</b> The Auditor's effect on the full team: the answer before the first review
-compared with the final answer.</div>
-<p>The Auditor asked for a revision on 41 questions and turned 8 wrong answers into right ones, while breaking only
-1 correct answer. The "approve unless you find a concrete error" rule worked as intended. One surprise: across 71
-revision requests, the Auditor <b>always targeted the Quant and never the Extractor</b>, even when the real error was
-a wrongly extracted number. It worked around its own routing by writing the correct numbers into its issues, which
-the Quant then used (Appendix B shows such a case). The fixes still worked, but the Extractor never got a chance to
-correct itself.</p>
-
-<h3>3.6 Error analysis</h3>
-<table>
-<tr><th>Failure type</th><th class="n">CoT</th><th class="n">Self-cons. (5)</th><th class="n">PoT</th><th class="n">Self-refine</th><th class="n">Team − code</th><th class="n">Team − Extr.</th><th class="n">Team (full)</th></tr>
-<tr><td>No answer: result written as a dict, <code>answer</code> never set</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="n"><b>10</b></td></tr>
-<tr><td>No answer: invalid Python (e.g. variable named <code>2014_balance</code>)</td><td class="n">0</td><td class="n">0</td><td class="n">8</td><td class="n">8</td><td class="n">0</td><td class="n">3</td><td class="n">4</td></tr>
-<tr><td>No answer: model call timed out</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">2</td></tr>
-<tr><td>No answer: reply had no answer field</td><td class="n">20</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td></tr>
-<tr><td>Wrong: wrong number or formula</td><td class="n">30</td><td class="n">27</td><td class="n">33</td><td class="n">30</td><td class="n">37</td><td class="n">30</td><td class="n">32</td></tr>
-<tr><td>Wrong: sign error</td><td class="n">0</td><td class="n">1</td><td class="n">1</td><td class="n">3</td><td class="n">4</td><td class="n">5</td><td class="n">3</td></tr>
-<tr><td>Wrong: within 5% but outside the 1% tolerance</td><td class="n">2</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="n">2</td><td class="n">1</td><td class="n">2</td></tr>
-<tr><td>Wrong: percent/scale (off by ×100) or other</td><td class="n">2</td><td class="n">4</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">1</td><td class="n">0</td></tr>
-<tr><th>Total failures</th><th class="n">54</th><th class="n">38</th><th class="n">45</th><th class="n">43</th><th class="n">44</th><th class="n">41</th><th class="n">53</th></tr>
-<tr><td>Accuracy on questions it answered</td><td class="n">58% (80)</td><td class="n">63% (98)</td><td class="n">60% (92)</td><td class="n">63% (91)</td><td class="n">56% (100)</td><td class="n">62% (96)</td><td class="n">56% (84)</td></tr>
-</table>
-<div class="cap"><b>Table 4.</b> All failures of each system, categorized automatically from the error message
-and by comparing the answer with the gold answer. Direct is omitted (1 question with no answer, 58 wrong numbers or formulas). In parentheses: how many questions the system answered.</div>
-
-<figure><img src="figures/fig6_failures.png" style="width:72%">
-  <figcaption><b>Figure 6.</b> Failed questions per system (out of 100): answered but wrong (grey) and no answer
-  (orange).</figcaption></figure>
-
-<p>Two findings stand out. First, <b>in every system the largest category is the same</b>: a wrong number or
-formula, 27–37 per 100 questions. This is the 7B model's limit in reading reports and understanding questions, and
-neither the team nor the baselines removed it. Second, <b>almost all differences between systems come from the
-"no answer" rows</b>, which are engineering failures, not reasoning failures. By reasoning steps (Figure 4), the
-team is flat at 44–47%, while the code baselines do relatively better on two-step questions. The team's crashes are
-spread evenly across difficulty levels.</p>
-<figure><img src="figures/fig4_accuracy_by_steps.png" style="width:68%">
-  <figcaption><b>Figure 4.</b> Accuracy by the number of reasoning steps in the gold program.</figcaption></figure>
-
-<h2>4. Lessons learned</h2>
-
-<p class="lesson"><b>1. The hand-offs between agents are the weakest link.</b> Every message between agents is a
-place where a small model can break the format. Even a single agent does this: CoT left out its "answer" field on 20
-questions, writing its reasoning but no final number. Our agents talked in JSON, and the Quant's Python code sat inside a
-JSON string. Ten times, the Quant "answered" in JSON instead of writing code, losing 7 correct answers. A team multiplies
-the number of hand-offs, so it multiplies the chances to fail. Next time we would use the model's structured tool-calling
-interface, or have the sandbox accept both forms, and validate every message before passing it on.</p>
-
-<p class="lesson"><b>2. Small models need guardrails on generated code.</b> The model often named variables like
-<code>2014_balance</code>, which is invalid Python. That cost PoT and self-refine 8 questions each. It also put
-Chinese characters in variable names (Qwen is multilingual), which Python happens to accept. A few lines that
-rename invalid variables before running the code would have recovered these answers. Simple, deterministic
-clean-up code is cheap and very effective.</p>
-
-<p class="lesson"><b>3. Independent review helps, but measure fixes against breaks.</b> The Auditor was the only
-component with a significant positive effect (+7 points: 8 fixed, 1 broken). The rule "approve unless you find a
-concrete error" kept it from breaking correct answers. Without counting fixes and breaks separately, we could not
-have shown this.</p>
-
-<p class="lesson"><b>4. Agents don't always stay in their roles.</b> The Auditor never sent work back to the
-Extractor, even when a number was wrong; instead it fixed the number itself in its issues. Role boundaries that look
-clean on paper blur with a small model. If routing matters, it needs to be checked, for example by verifying a
-"REVISE → extractor" decision against the table.</p>
-
-<p class="lesson"><b>5. Strong, cost-matched baselines keep you honest.</b> Without self-consistency we might have
-claimed that a 4.5-call team is a good use of compute. Five samples and a majority vote, with no roles and no
-protocol, beat the team at a similar cost. More structure is not automatically better; it has to earn its cost.</p>
-
-<p class="lesson"><b>6. Test with real model outputs early.</b> We tested the whole pipeline with a fake model
-(42 tests), which let us build everything before the GPU runs. But the fake model always returned well-formed
-messages, so it could never reveal the format crash. A short run of the real model on a few dev questions,
-before freezing the prompts, would have shown the problem in minutes. We planned a dev tuning loop but ran out of
-time.</p>
-
-<p class="lesson"><b>7. Record everything, then derive experiments for free.</b> Every result stores the full trace
-and the answer after each round. This gave us the "no Auditor" and "one round" ablations without extra runs, the
-fix/break counts, and the whole error analysis, all from one set of runs.</p>
-
-<p class="lesson"><b>8. Free models are practical, with the right hardware.</b> A 7B model on a laptop was too slow
-for 800+ runs. Moving the runs to a free Colab GPU, with 4 questions in parallel and
-resumable runs, finished all experiments in about 1.5 hours at no cost.</p>
-
-<h2>5. Limitations and future work</h2>
+<h2>5. Lessons and Experience</h2>
 <ul>
-  <li><b>Sample size.</b> 100 questions give confidence intervals of about ±10 points, so differences of a few points
-      are not significant.</li>
-  <li><b>One model.</b> All results use Qwen 2.5 7B. Larger models break formats less often, so the team might
-      compare better with them; we did not have time to run our planned stronger-Auditor (Qwen 2.5 14B)
-      experiment.</li>
-  <li><b>No prompt tuning.</b> The prompts are our initial designs, checked with short smoke runs, not tuned on dev
-      data.</li>
-  <li><b>Automatic error categories.</b> Table 4 is computed from error messages and answer values, not by hand, so
-      the line between "wrong number" and "wrong formula" is not separated.</li>
-  <li><b>Future work:</b> (1) fix the hand-off (accept the dict form, use structured tool calls) and rerun; (2)
-      validate the Auditor's routing so wrong numbers go back to the Extractor; (3) try a mixed team with small
-      workers and a larger Auditor; (4) combine self-consistency with review, e.g. let the Auditor pick between
-      several Quant answers.</li>
+  <li><b>The connections between agents are the weakest point.</b> Every message passed between agents is a chance
+      for a small model to break the format. Our Quant had to put Python code inside a JSON reply, and 10 times it
+      answered in JSON instead, which cost us 7 correct answers. Even a single agent did this sometimes (CoT left out
+      its answer field on 20 questions), but a team multiplies the number of hand-offs and therefore the chances to
+      fail. Next time we would use the model's structured tool-calling interface, let the sandbox accept both forms,
+      and check every message before passing it on.</li>
+  <li><b>Small models need simple guardrails.</b> The model often named variables like <code>2014_balance</code>,
+      which is not valid Python, and this cost PoT and self-refine 8 questions each. A few lines that rename invalid
+      variables before running the code would have recovered these answers. Simple clean-up code was cheap and would
+      have helped more than prompt changes.</li>
+  <li><b>Review helps, but count fixes and breaks separately.</b> The Auditor was the only part of the team with a
+      significant positive effect (+7 points: 8 fixed, 1 broken). Without counting both directions we could not have
+      shown that it helped more than it hurt.</li>
+  <li><b>Agents do not always stay in their roles.</b> The Auditor never sent work back to the Extractor and fixed
+      numbers itself instead. Roles that look clean on paper became blurry with a small model, so routing decisions
+      should be checked too.</li>
+  <li><b>Trying strong baselines first.</b> Self-consistency, which simply votes over five answers, beat our team at
+      a similar cost. Without that comparison we might have given the team too much credit just because it had more
+      structure. More structure is not automatically better; it has to earn its cost.</li>
+  <li><b>Testing with real model outputs early.</b> Our 42 tests with a fake model let us build everything before
+      the GPU runs, but the fake model always replied in the correct format, so it could never reveal the formatting
+      problem. A short run of the real model on a few development questions before freezing the prompts would have
+      shown it in minutes. We planned this step but ran out of time.</li>
+  <li><b>Saving everything made extra analysis free.</b> Because every result stores the full trace and the answer
+      after each round, we got two ablations, the Auditor's fix and break counts, and the whole error analysis from
+      one set of runs.</li>
+  <li><b>Free models are practical with the right hardware.</b> Running the model on laptops was too slow, but a free
+      Colab GPU with four questions in parallel and resumable runs finished all experiments in about 1.5 hours at no
+      cost. If we extended this project, we would fix the message format, add the stronger-Auditor experiment, and
+      use more test questions.</li>
 </ul>
 
-<h2>Contributions</h2>
+<h2>Team Contributions</h2>
 <ul>
-  <li><b>Somay Bansal (team leader):</b> project plan and coordination; core library, integration and the demo app;
-      final report and submission.</li>
-  <li><b>Alvin:</b> data loading, the single-agent baselines and the evaluation runner.</li>
-  <li><b>Anurga:</b> the multi-agent team (agents, prompts, orchestrator).</li>
-  <li><b>AP:</b> running the experiments on the local model and Colab, analysis and figures.</li>
+  <li><b>Somay Bansal (team leader):</b> project plan and coordination, core library and integration, the demo app,
+      the final report and submission.</li>
+  <li><b>Alvin James:</b> data loading, the single-agent baselines and the evaluation runner.</li>
+  <li><b>Anurag Palakurti:</b> the multi-agent team (agents, prompts and orchestrator).</li>
+  <li><b>Aryan Patel:</b> running the experiments on the local model and Colab, analysis and figures.</li>
 </ul>
 
-<h2 class="pb">Appendix A: Final prompts (condensed)</h2>
+<h2>Appendix: Final Prompts (shortened)</h2>
 <p><b>Data Extractor.</b> You are the Data Extractor on a team of financial analysts. Your only job is to find every
 number needed to answer the question from the company report. Do NOT compute the final answer. Rules: copy numbers
 exactly as written; record units (millions, thousands, %, $); a table cell like "-32 ( 32 )" means -32; when the
 question names years or dates, make sure each number comes from the correct year column or row; if a value appears
-in both text and table, prefer the one whose wording matches the question. Return ONLY a JSON object:
-<code>{"facts": [...], "formula_hint": ..., "answer_type": ...}</code></p>
+in both text and table, prefer the one whose wording matches the question. Return ONLY a JSON object with facts, a
+formula hint and the answer type.</p>
 <p><b>Quant.</b> You are the Quant on a team of financial analysts. Write Python that computes the answer to the
 question using ONLY the values in the facts provided (you may also use constants like 100 or 1000 for unit
-conversion). Assign the final result to a variable named <code>answer</code>. No imports other than math. Rules: if
-answer_type is "percent", give the percentage as a number (14.46 means 14.46%) and keep at least 4 significant
+conversion). Assign the final result to a variable named <code>answer</code>. No imports other than math. If the
+answer type is "percent", give the percentage as a number (14.46 means 14.46%) and keep at least 4 significant
 digits; percent change = (new − old) / old × 100; for yes/no questions the answer is "yes" or "no". Return ONLY a
-JSON object: <code>{"reasoning": "1-2 sentences", "code": "&lt;python code&gt;"}</code></p>
-<p><b>Auditor.</b> You are the Auditor, a skeptical senior analyst reviewing a teammate's work. Check: (1) every
-fact matches the report: right row, right year, right sign, right units; (2) the formula answers what the question
+JSON object with "reasoning" and "code".</p>
+<p><b>Auditor.</b> You are the Auditor, a skeptical senior analyst reviewing a teammate's work. Check: (1) every fact
+matches the report: right row, right year, right sign, right units; (2) the formula answers what the question
 actually asks: change vs percent change, which year is the base, average vs total, direction of a ratio; (3) the
 result is plausible in scale. Approve unless you find a concrete, specific error; do not ask for changes in style.
 If a number is wrong, the target is "extractor". If the numbers are right but the formula or arithmetic is wrong,
-the target is "calculator". Return ONLY a JSON object: <code>{"verdict": ..., "target": ..., "issues": [...]}</code></p>
+the target is "calculator". Return ONLY a JSON object with "verdict", "target" and "issues".</p>
 
-<h2>Appendix B: Example trace (the Auditor fixes a wrong answer)</h2>
-<p>Question <code>ABMD/2006/page_43.pdf-2</code>: <i>"What percentage of total obligations are operating lease
-obligations?"</i> Gold answer: 88.93%. Messages abbreviated; the Chinese characters in variable names are the model's
-own.</p>
-<pre><b>Data Extractor</b> (round 0)
-  facts: Operating lease obligations total = 5419 (thousands; "table: total obligations column")
-         Total obligations = 5419 (thousands)          ← wrong: both numbers taken from the same cell
-  formula_hint: Operating lease obligations total / Total obligations * 100;  answer_type: percent
-<b>Quant</b> (round 0)
-  reasoning: "The operating lease obligations total is equal to the total obligations, so the percentage is 100%."
-  code: operating_lease义务 = 5419; total义务 = 5419; answer = (operating_lease义务 / total义务) * 100
-<b>Sandbox</b>: answer = 100.0
-<b>Auditor</b> (round 1): REVISE → calculator
-  "The operating lease obligations total is $4819,000, and the total obligations are $5419,000.
-   The correct calculation should be (4819 / 5419) * 100, which results in approximately 88.91%."
-<b>Quant</b> (round 1)
-  code: operating_lease义务 = 4819; total义务 = 5419; answer = (operating_lease义务 / total义务) * 100
-<b>Sandbox</b>: answer = 88.928
-<b>Auditor</b> (round 2): APPROVE
-<b>Final answer: 88.93% ✓</b> (the answer before review, 100%, was wrong)</pre>
-<p>This trace shows both the Auditor's value (it caught a 100% that was obviously implausible and found the right
-number in the table) and the routing problem from Lesson 4: the error was in extraction, but the Auditor sent it to
-the Quant along with the corrected number.</p>
+<h2>References</h2>
+<div class="refs">
+<p>[1] Z. Chen et al., "FinQA: A Dataset of Numerical Reasoning over Financial Data," EMNLP, 2021.</p>
+<p>[2] W. Chen, X. Ma, X. Wang, and W. W. Cohen, "Program of Thoughts Prompting: Disentangling Computation from
+Reasoning for Numerical Reasoning Tasks," Transactions on Machine Learning Research, 2023.</p>
+<p>[3] J. Wei et al., "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models," NeurIPS, 2022.</p>
+<p>[4] X. Wang et al., "Self-Consistency Improves Chain of Thought Reasoning in Language Models," ICLR, 2023.</p>
+<p>[5] A. Madaan et al., "Self-Refine: Iterative Refinement with Self-Feedback," NeurIPS, 2023.</p>
+<p>[6] Qwen Team, "Qwen2.5 Technical Report," arXiv:2412.15115, 2024.</p>
+<p>[7] Ollama. https://ollama.com</p>
+</div>
 
 </body>
 </html>
