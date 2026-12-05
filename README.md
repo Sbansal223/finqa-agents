@@ -114,18 +114,21 @@ answer against the correct one → **Results** (accuracy of every system).
 
 ## Results
 
-*Placeholder: filled in after the test runs on Thursday night.*
+100 FinQA test questions, Qwen 2.5 7B for every system. Full write-up: [report/FinTeam_Report.pdf](report/FinTeam_Report.pdf).
 
-| System | Accuracy (95% CI) | Calls / question | Tokens / question | Seconds / question |
-|---|---|---|---|---|
-| `single_direct` | | | | |
-| `single_cot` | | | | |
-| `single_pot` | | | | |
-| `single_sc5` | | | | |
-| `single_selfrefine` | | | | |
-| **`team_full`** | | | | |
-| `team_no_extractor` | | | | |
-| `team_no_code` | | | | |
+| System | Accuracy (95% CI) | No answer | Calls / question | Tokens / question | Seconds / question |
+|---|---|---|---|---|---|
+| `single_direct` | 33% (24–42) | 1 | 1.0 | 1,112 | 3.9 |
+| `single_cot` | 46% (36–56) | 20 | 1.0 | 1,247 | 10.8 |
+| `single_pot` | 55% (45–64) | 8 | 1.2 | 1,495 | 11.2 |
+| `single_sc5` | **62% (53–71)** | 2 | 5.0 | 6,245 | 42.8 |
+| `single_selfrefine` | 57% (48–67) | 9 | 2.4 | 3,357 | 16.3 |
+| `team_full` | 47% (37–56) | 16 | 4.5 | 4,729 | 37.6 |
+| `team_no_extractor` | 59% | 4 | 4.4 | 6,394 | 39.2 |
+| `team_no_code` | 56% | 0 | 4.0 | 4,464 | 37.7 |
+
+The Auditor raised the team from 40% to 47% (8 fixed, 1 broken). Most of the team's gap comes from 16 questions
+with no answer, 10 of them because the Quant wrote `{'answer': ...}` instead of `answer = ...`.
 
 ## Repository layout
 

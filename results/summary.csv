@@ -1,0 +1,9 @@
+split,system,n,accuracy,errors,avg_calls,avg_input_tokens,avg_output_tokens,avg_latency_s
+test,single_cot,100,0.46,0,1.0,1123.32,123.92,10.83
+test,single_direct,100,0.33,0,1.0,1100.32,11.26,3.89
+test,single_pot,100,0.55,8,1.16,1358.44,136.87,11.19
+test,single_sc5,100,0.62,0,5.0,5616.6,627.94,42.81
+test,single_selfrefine,100,0.57,9,2.43,3091.8,265.09,16.33
+test,team_full,100,0.47,16,4.55,4283.24,446.21,37.59
+test,team_no_code,100,0.56,0,3.98,3997.02,466.52,37.67
+test,team_no_extractor,100,0.59,3,4.38,5899.72,493.9,39.23

@@ -1,0 +1,7 @@
+- **Team (full)** reaches **47.0%** accuracy (95% CI 37.0%–56.0%, n=100), using 4.5 LLM calls and 4,729 tokens per question.
+- Best single agent: **Self-consistency (5)** at 62.0%; the team is -15.0 points vs it (McNemar p = 0.024).
+- Team − Extractor: 59.0% (+12.0 points vs full team).
+- Team − code: 56.0% (+9.0 points vs full team).
+- Accuracy by Auditor rounds: 0 → 40.0%, 1 → 45.0%, 2 → 47.0%.
+- The Auditor asked for a revision on 41.0% of questions; it **fixed 8** wrong answers and **broke 1** correct ones (net +7).
+- Team (full) by reasoning steps: 1 steps 47.2% (n=53), 2 steps 47.4% (n=38), 3+ steps 44.4% (n=9).
